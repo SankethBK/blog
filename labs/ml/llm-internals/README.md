@@ -17,6 +17,14 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.10 | [How does a pretrained model adapt?](10_full_fine_tuning.ipynb) | What changes when every parameter can move? | [Lab 3.10](../../../content/posts/ml/labs/2026-11-24-lab-3-10-full-fine-tuning/index.md) |
 | 3.11 | [Can a rank-four adapter learn the same task?](11_lora.ipynb) | How far can low-rank QKV updates go? | [Lab 3.11](../../../content/posts/ml/labs/2026-11-24-lab-3-11-lora/index.md) |
 | 3.12 | [Which expert gets the token and the gradient?](12_mixture_of_experts.ipynb) | Which experts receive tokens and gradients? | [Lab 3.12](../../../content/posts/ml/labs/2026-11-24-lab-3-12-mixture-of-experts/index.md) |
+| 3.13 | [Learning-rate schedules](13_learning_rate_schedules.ipynb) | What changes when the same average learning rate is spent at different times? | [Lab 3.13](../../../content/posts/ml/labs/2026-11-30-lab-3-13-learning-rate-schedules/index.md) |
+| 3.14 | [Gradient clipping](14_gradient_clipping.ipynb) | What survives a spike in the next update? | [Lab 3.14](../../../content/posts/ml/labs/2026-11-30-lab-3-14-gradient-clipping/index.md) |
+| 3.15 | [One GPT update](15_one_gpt_update.ipynb) | Can you predict one weight after two backward passes? | [Lab 3.15](../../../content/posts/ml/labs/2026-11-30-lab-3-15-one-gpt-update/index.md) |
+| 3.16 | [Rotary positions](16_rotary_positions.ipynb) | Which position edits preserve attention scores? | [Lab 3.16](../../../content/posts/ml/labs/2026-11-30-lab-3-16-rotary-positions/index.md) |
+| 3.17 | [Grouped queries](17_grouped_queries.ipynb) | Can four query heads read two cached KV heads? | [Lab 3.17](../../../content/posts/ml/labs/2026-11-30-lab-3-17-grouped-queries/index.md) |
+| 3.18 | [RMSNorm](18_rmsnorm.ipynb) | Which edits survive normalization? | [Lab 3.18](../../../content/posts/ml/labs/2026-11-30-lab-3-18-rmsnorm/index.md) |
+| 3.19 | [SwiGLU](19_swiglu.ipynb) | Can a silent channel send a gradient? | [Lab 3.19](../../../content/posts/ml/labs/2026-11-30-lab-3-19-swiglu/index.md) |
+| 3.20 | [Assemble a decoder block](20_decoder_block.ipynb) | Where can a token edit travel? | [Lab 3.20](../../../content/posts/ml/labs/2026-11-30-lab-3-20-decoder-block/index.md) |
 
 The notebook has saved outputs. `figures/lab31/` contains the exported attention
 plot, and `checkpoints/lab31/` contains the initial and trained `.npz` snapshots
@@ -24,7 +32,7 @@ and their JSON manifest. Lab 3.1 generates its lookup data from scratch. Lab 3.2
 
 Lab 3.3 loads the saved Lab 3.2 weights. Its temperature plot is in `figures/lab33/`, and its measured distributions, sample counts, and fork are in `checkpoints/lab33/`.
 
-Labs 3.4–3.12 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`. Lab 3.4 uses the 3.2 weights. Labs 3.5 and 3.8 use the public GPT-2 tokenizer. Lab 3.8 also downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and the PyTorch implementation run side by side on CPU.
+Labs 3.4–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`. Lab 3.4 uses the 3.2 weights. Labs 3.5 and 3.8 use the public GPT-2 tokenizer. Lab 3.8 also downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and the PyTorch implementation run side by side on CPU.
 
 Lab 3.9 trains the small Shakespeare base. Labs 3.10 and 3.11 compare full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.9 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, and artifact helpers.
 

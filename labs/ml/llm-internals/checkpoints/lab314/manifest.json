@@ -1,0 +1,24 @@
+[
+  {
+    "name": "spike_trace",
+    "step": null,
+    "time": "2026-11-30 21:42:32",
+    "metrics": {},
+    "arrays": {
+      "raw": [
+        2,
+        4
+      ],
+      "clipped": [
+        2,
+        4
+      ],
+      "columns": [
+        4
+      ],
+      "batches": [
+        2
+      ]
+    }
+  }
+]

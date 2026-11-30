@@ -1,0 +1,25 @@
+[
+  {
+    "name": "gate_trace",
+    "step": null,
+    "time": "2026-11-30 21:53:40",
+    "metrics": {},
+    "arrays": {
+      "gate": [
+        5
+      ],
+      "value": [
+        5
+      ],
+      "hidden": [
+        5
+      ],
+      "grad_value": [
+        5
+      ],
+      "grad_gate": [
+        5
+      ]
+    }
+  }
+]

@@ -1,0 +1,39 @@
+---
+title: "RMSNorm — Which part of a token survives normalization?"
+date: 2026-11-30T00:05:00+05:30
+description: "Use a two-feature token and a downstream projection to see exactly what centering removes."
+categories: ["ml"]
+tags: ["ml", "transformers", "normalization"]
+---
+
+The [grouped-query note]({{< relref "posts/ml/2026-11-30-14-grouped-query-attention.markdown" >}}) left you just upstream of the query projection. What would a query see if you scaled the token vector to a predictable length and kept its mean?
+
+## 1. Normalize a token you can draw
+
+Let $x=(1,3)$ be one token with width $d=2$. Its mean square is $(1^2+3^2)/2=5$. Its **root mean square** is $\sqrt 5$. Divide both coordinates by that number and you get approximately $(0.447,1.342)$. The output has mean square one and still points in the same direction. Its Euclidean length is $\sqrt{2}$.
+
+The [transformer-block note]({{< relref "posts/ml/2026-09-20-2-the-transformer-block.markdown" >}}) used LayerNorm before or after a sublayer. On this same token, centering first gives $(-1,1)$. Its mean square is already one. Imagine the next query projection reads the **sum** of the two coordinates. It sees about $1.789$ under RMS normalization and zero under centering. You can now point to information that the choice of normalization makes visible to a downstream weight.
+
+## 2. Find the reduction axis
+
+For a batch of $B$ sequences of length $T$, let $X$ have shape $(B,T,d)$. For each row $x$ with shape $(d,)$, let $x_i$ denote coordinate $i$, let $\epsilon$ be a small positive scalar, and let $\gamma$ be an optional learned gain of shape $(d,)$. The output coordinate is
+
+$$
+y_i=\gamma_i\,x_i\left(\frac{1}{d}\sum_{j=1}^{d}x_j^2+\epsilon\right)^{-1/2}.
+$$
+
+The squared features reduce to one scalar **per token**, shape $(B,T,1)$ with the last axis kept for broadcasting. Multiplication restores $(B,T,d)$. A gain of all ones gives the version above. A learned gain can stretch different coordinates by different amounts. The stabilizer keeps a zero input finite and matters most on rows whose mean square is tiny. [RMSNorm paper](https://arxiv.org/abs/1910.07467)
+
+```text
+residual row -----------+-----------------------> add
+                       |                          ^
+                       +--> RMSNorm --> attention-+
+```
+
+Follow the top path in a pre-norm block. Scaling the input row by three barely changes the normalized branch input when its mean square dominates epsilon. The bypass still carries three times the original vector. In a code reading, “the branch sees almost the same input” and “the block returns almost the same output” are two different predictions.
+
+## 3. Pause at the projection
+
+In [Lab 3.18]({{< relref "posts/ml/labs/2026-11-30-lab-3-18-rmsnorm" >}}), predict the readout for $(2,2)$ under both normalizations before running the cell. A constant nonzero row makes the distinction especially easy to see.
+
+A projection can read a feature like the common offset. Can the network use one such feature to turn up or suppress the contribution of another **on the same token**?

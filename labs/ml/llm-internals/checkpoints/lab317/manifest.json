@@ -1,0 +1,26 @@
+[
+  {
+    "name": "grouped_decode",
+    "step": null,
+    "time": "2026-11-30 21:46:58",
+    "metrics": {},
+    "arrays": {
+      "weights": [
+        2,
+        2,
+        6
+      ],
+      "outputs": [
+        4,
+        8
+      ],
+      "reference": [
+        4,
+        8
+      ],
+      "cache_bytes": [
+        2
+      ]
+    }
+  }
+]

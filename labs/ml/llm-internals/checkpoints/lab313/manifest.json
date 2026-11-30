@@ -1,0 +1,31 @@
+[
+  {
+    "name": "schedule_trace",
+    "step": null,
+    "time": "2026-11-30 21:36:32",
+    "metrics": {},
+    "arrays": {
+      "steps": [
+        40
+      ],
+      "eval_steps": [
+        9
+      ],
+      "constant": [
+        40
+      ],
+      "scheduled": [
+        40
+      ],
+      "flat_loss": [
+        9
+      ],
+      "ramp_loss": [
+        9
+      ],
+      "first_moves": [
+        2
+      ]
+    }
+  }
+]

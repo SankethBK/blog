@@ -1,0 +1,22 @@
+[
+  {
+    "name": "update_trace",
+    "step": null,
+    "time": "2026-11-30 21:42:35",
+    "metrics": {},
+    "arrays": {
+      "max_grad_errors": [
+        28
+      ],
+      "qkv_flat_index": [],
+      "preclip_norm": [],
+      "gradients": [
+        2
+      ],
+      "rate": [],
+      "old": [],
+      "predicted": [],
+      "actual": []
+    }
+  }
+]

@@ -1,0 +1,37 @@
+---
+title: "SwiGLU — Let one feature control another"
+date: 2026-11-30T00:06:00+05:30
+description: "Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."
+categories: ["ml"]
+tags: ["ml", "transformers", "swiglu"]
+---
+
+The [RMSNorm note]({{< relref "posts/ml/2026-11-30-15-rmsnorm.markdown" >}}) ended with two features available in the same normalized token. How could a feed-forward layer make the contribution of one depend on the other?
+
+## 1. Give one hidden channel two inputs
+
+Suppose two learned projections of one token produce scalars $u=2$ and $g=1$. Call $u$ the value and $g$ the gate input. Define the sigmoid $\sigma(g)=1/(1+e^{-g})$ and the SiLU activation $s(g)=g\sigma(g)$. One SwiGLU channel emits $h=u\,s(g)$. Here $h$ is about $1.462$. Keeping $u=2$ and changing $g$ to zero silences the channel. Changing $g$ to $-1$ gives about $-0.538$. A gate in this layer can reverse a sign or amplify a value. It need not be a probability. [GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202)
+
+Now try the backward pass at $g=0$. The derivative with respect to the value is $s(0)=0$. The derivative with respect to the gate is $u\,s'(0)=2\times0.5=1$. Even with a silent output, the gate projection can learn to open on the next update.
+
+## 2. Count the projections before choosing a width
+
+Let $X$ have shape $(T,d)$ for $T$ tokens of model width $d$, omitting the batch dimension. For hidden width $f$, two matrices $W_u,W_g$ each of shape $(d,f)$ project the same row. A third matrix $W_d$ of shape $(f,d)$ writes the mixed channels back into the residual width:
+
+$$
+U=XW_u,\quad G=XW_g,\quad H=U\odot s(G),\quad Y=HW_d.
+$$
+
+The product $\odot$ multiplies corresponding entries. $U,G,H$ all have shape $(T,f)$ and $Y$ has shape $(T,d)$. No row reads another row during this operation.
+
+```text
+               up projection  ---- value ----+
+one token ----+                              multiply --> down projection
+               gate projection ---- SiLU ----+
+```
+
+The three bias-free matrices contain $3df$ weights. A conventional two-matrix MLP of hidden width $4d$ contains $8d^2$. Matching their budgets gives $f=8d/3$ before rounding. That arithmetic explains why a gated MLP in a configuration file can look narrower while costing about as much.
+
+## 3. Pause at a silent channel
+
+[Lab 3.19]({{< relref "posts/ml/labs/2026-11-30-lab-3-19-swiglu" >}}) plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?
