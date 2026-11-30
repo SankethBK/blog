@@ -1,0 +1,93 @@
+<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>SwiGLU — Let one feature control another | Sanketh's Blog</title><meta name=keywords content="ml,transformers,swiglu"><meta name=description content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.a7100ced1662b06824a54ff97bb59f1d1070a2db645a1d0a8d848e4ffd63ac7a.css integrity="sha256-pxAM7RZisGgkpU/5e7WfHRBwottkWh0KjYSOT/1jrHo=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29, 30, 32);--entry:rgb(46, 46, 51);--primary:rgb(218, 218, 219);--secondary:rgb(155, 156, 157);--tertiary:rgb(65, 66, 68);--content:rgb(196, 196, 197);--code-block-bg:rgb(46, 46, 51);--code-bg:rgb(55, 56, 62);--border:rgb(51, 51, 51)}.list{background:var(--theme)}.list:not(.dark)::-webkit-scrollbar-track{background:0 0}.list:not(.dark)::-webkit-scrollbar-thumb{border-color:var(--theme)}}</style></noscript><meta property="og:url" content="https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="SwiGLU — Let one feature control another"><meta property="og:description" content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-30T00:06:00+05:30"><meta property="article:modified_time" content="2026-11-30T00:06:00+05:30"><meta property="article:tag" content="Ml"><meta property="article:tag" content="Transformers"><meta property="article:tag" content="Swiglu"><meta name=twitter:card content="summary"><meta name=twitter:title content="SwiGLU — Let one feature control another"><meta name=twitter:description content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"SwiGLU — Let one feature control another","item":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"SwiGLU — Let one feature control another","name":"SwiGLU — Let one feature control another","description":"Follow the value and gate in a feed-forward channel, including its gradients and parameter cost.","keywords":["ml","transformers","swiglu"],"articleBody":"The RMSNorm note ended with two features available in the same normalized token. How could a feed-forward layer make the contribution of one depend on the other?\n1. Give one hidden channel two inputs Suppose two learned projections of one token produce scalars $u=2$ and $g=1$ . Call $u$ the value and $g$ the gate input. Define the sigmoid $\\sigma(g)=1/(1+e^{-g})$ and the SiLU activation $s(g)=g\\sigma(g)$ . One SwiGLU channel emits $h=u\\,s(g)$ . Here $h$ is about $1.462$ . Keeping $u=2$ and changing $g$ to zero silences the channel. Changing $g$ to $-1$ gives about $-0.538$ . A gate in this layer can reverse a sign or amplify a value. It need not be a probability. GLU Variants Improve Transformer\nNow try the backward pass at $g=0$ . The derivative with respect to the value is $s(0)=0$ . The derivative with respect to the gate is $u\\,s'(0)=2\\times0.5=1$ . Even with a silent output, the gate projection can learn to open on the next update.\n2. Count the projections before choosing a width Let $X$ have shape $(T,d)$ for $T$ tokens of model width $d$ , omitting the batch dimension. For hidden width $f$ , two matrices $W_u,W_g$ each of shape $(d,f)$ project the same row. A third matrix $W_d$ of shape $(f,d)$ writes the mixed channels back into the residual width:\n$$ U=XW_u,\\quad G=XW_g,\\quad H=U\\odot s(G),\\quad Y=HW_d. $$ The product $\\odot$ multiplies corresponding entries. $U,G,H$ all have shape $(T,f)$ and $Y$ has shape $(T,d)$ . No row reads another row during this operation.\nup projection ---- value ----+ one token ----+ multiply --\u003e down projection gate projection ---- SiLU ----+ The three bias-free matrices contain $3df$ weights. A conventional two-matrix MLP of hidden width $4d$ contains $8d^2$ . Matching their budgets gives $f=8d/3$ before rounding. That arithmetic explains why a gated MLP in a configuration file can look narrower while costing about as much.\n3. Pause at a silent channel Lab 3.19 plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?\n","wordCount":"377","inLanguage":"en","datePublished":"2026-11-30T00:06:00+05:30","dateModified":"2026-11-30T00:06:00+05:30","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
+<svg id="moon" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+<svg id="sun" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button></div></div><ul id=menu></ul></nav></header><main class=main><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js onload='renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1}],throwOnError:!1})'></script><script type=module>
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+  document.querySelectorAll('pre > code.language-mermaid').forEach((codeEl) => {
+    const host = codeEl.closest('div.highlight') || codeEl.parentElement;
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid';
+    pre.textContent = codeEl.textContent;
+    host.replaceWith(pre);
+  });
+  mermaid.run({ querySelector: '.mermaid' });
+</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">SwiGLU — Let one feature control another</h1><div class=post-description>Follow the value and gate in a feed-forward channel, including its gradients and parameter cost.</div><div class=post-meta><span title='2026-11-30 00:06:00 +0530 +0530'>November 30, 2026</span>&nbsp;·&nbsp;2 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/ml/2026-11-30-16-swiglu.markdown rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#1-give-one-hidden-channel-two-inputs aria-label="1. Give one hidden channel two inputs">1. Give one hidden channel two inputs</a></li><li><a href=#2-count-the-projections-before-choosing-a-width aria-label="2. Count the projections before choosing a width">2. Count the projections before choosing a width</a></li><li><a href=#3-pause-at-a-silent-channel aria-label="3. Pause at a silent channel">3. Pause at a silent channel</a></li></ul></div></details></div><div class=post-content><p>The <a href=/blog/posts/ml/2026-11-30-15-rmsnorm/>RMSNorm note</a> ended with two features available in the same normalized token. How could a feed-forward layer make the contribution of one depend on the other?</p><h2 id=1-give-one-hidden-channel-two-inputs>1. Give one hidden channel two inputs<a hidden class=anchor aria-hidden=true href=#1-give-one-hidden-channel-two-inputs>#</a></h2><p>Suppose two learned projections of one token produce scalars
+$u=2$
+and
+$g=1$
+. Call
+$u$
+the value and
+$g$
+the gate input. Define the sigmoid
+$\sigma(g)=1/(1+e^{-g})$
+and the SiLU activation
+$s(g)=g\sigma(g)$
+. One SwiGLU channel emits
+$h=u\,s(g)$
+. Here
+$h$
+is about
+$1.462$
+. Keeping
+$u=2$
+and changing
+$g$
+to zero silences the channel. Changing
+$g$
+to
+$-1$
+gives about
+$-0.538$
+. A gate in this layer can reverse a sign or amplify a value. It need not be a probability. <a href=https://arxiv.org/abs/2002.05202>GLU Variants Improve Transformer</a></p><p>Now try the backward pass at
+$g=0$
+. The derivative with respect to the value is
+$s(0)=0$
+. The derivative with respect to the gate is
+$u\,s'(0)=2\times0.5=1$
+. Even with a silent output, the gate projection can learn to open on the next update.</p><h2 id=2-count-the-projections-before-choosing-a-width>2. Count the projections before choosing a width<a hidden class=anchor aria-hidden=true href=#2-count-the-projections-before-choosing-a-width>#</a></h2><p>Let
+$X$
+have shape
+$(T,d)$
+for
+$T$
+tokens of model width
+$d$
+, omitting the batch dimension. For hidden width
+$f$
+, two matrices
+$W_u,W_g$
+each of shape
+$(d,f)$
+project the same row. A third matrix
+$W_d$
+of shape
+$(f,d)$
+writes the mixed channels back into the residual width:</p>$$
+U=XW_u,\quad G=XW_g,\quad H=U\odot s(G),\quad Y=HW_d.
+$$<p>The product
+$\odot$
+multiplies corresponding entries.
+$U,G,H$
+all have shape
+$(T,f)$
+and
+$Y$
+has shape
+$(T,d)$
+. No row reads another row during this operation.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>               up projection  ---- value ----+
+</span></span><span style=display:flex><span>one token ----+                              multiply --&gt; down projection
+</span></span><span style=display:flex><span>               gate projection ---- SiLU ----+
+</span></span></code></pre></div><p>The three bias-free matrices contain
+$3df$
+weights. A conventional two-matrix MLP of hidden width
+$4d$
+contains
+$8d^2$
+. Matching their budgets gives
+$f=8d/3$
+before rounding. That arithmetic explains why a gated MLP in a configuration file can look narrower while costing about as much.</p><h2 id=3-pause-at-a-silent-channel>3. Pause at a silent channel<a hidden class=anchor aria-hidden=true href=#3-pause-at-a-silent-channel>#</a></h2><p><a href=/blog/posts/ml/labs/2026-11-30-lab-3-19-swiglu/>Lab 3.19</a> plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?</p></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/ml/>Ml</a></li><li><a href=https://sankethbk.github.io/blog/tags/transformers/>Transformers</a></li><li><a href=https://sankethbk.github.io/blog/tags/swiglu/>Swiglu</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
+<span>Powered by
+<a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
+<a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z"/></svg>
+</a><script>let menu=document.getElementById("menu");menu&&(menu.scrollLeft=localStorage.getItem("menu-scroll-position"),menu.onscroll=function(){localStorage.setItem("menu-scroll-position",menu.scrollLeft)}),document.querySelectorAll('a[href^="#"]').forEach(e=>{e.addEventListener("click",function(e){e.preventDefault();var t=this.getAttribute("href").substr(1);window.matchMedia("(prefers-reduced-motion: reduce)").matches?document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView():document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView({behavior:"smooth"}),t==="top"?history.replaceState(null,null," "):history.pushState(null,null,`#${t}`)})})</script><script>var mybutton=document.getElementById("top-link");window.onscroll=function(){document.body.scrollTop>800||document.documentElement.scrollTop>800?(mybutton.style.visibility="visible",mybutton.style.opacity="1"):(mybutton.style.visibility="hidden",mybutton.style.opacity="0")}</script><script>document.getElementById("theme-toggle").addEventListener("click",()=>{document.body.className.includes("dark")?(document.body.classList.remove("dark"),localStorage.setItem("pref-theme","light")):(document.body.classList.add("dark"),localStorage.setItem("pref-theme","dark"))})</script></body></html>
