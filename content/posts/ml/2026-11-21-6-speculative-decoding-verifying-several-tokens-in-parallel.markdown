@@ -493,6 +493,8 @@ If $p=q$, then every proposed token has acceptance probability 1 and the residua
 
 For a multi-token proposal, the same argument applies conditionally at each position. The first accepted or corrected token has the right target distribution; conditioned on that prefix, the next one does too. The chain rule then gives the correct target joint distribution over the emitted sequence.
 
+> This is full of clever algebra tricks which i understood but not going to rememeber. The intuitive proof is something that can be easily rebuilt. 
+
 ---
 
 ## 8. The complete sampled algorithm
@@ -560,6 +562,42 @@ If every proposal matches, emit one extra greedy token from $p_{\gamma+1}$.
 The final text is exactly what ordinary greedy target decoding would have produced, because every accepted token was checked against the target's own argmax under the same accepted prefix.
 
 This also clarifies why verification order matters. We cannot accept $x_3$ merely because it is the target's favorite conditioned on the draft's earlier tokens if $x_2$ was already rejected. Once $x_2$ changes, the prefix for position 3 changes, and the old $p_3$ is no longer relevant.
+
+> What happens if we use greedy in draft and keep sampling in target instead? 
+>
+> (This is something i came up by myself, written by Gemini)
+>
+> **The Secret of the Greedy Draft**
+> 
+> Throughout this math, we assumed the draft model uses random sampling, meaning it spreads its choices across a soft distribution (q). But what if we run the draft model using pure greedy decoding (always picking the absolute highest probability token)?
+> 
+> You might think forcing the draft to be greedy would ruin the creativity of the larger target model or lock the system into boring local minima loops.
+> 
+> It doesn't. In fact, it has zero compromise on text quality.
+> Why? Because the draft model is only making a suggestion. It doesn't get to lock anything in. The target model still calculates its own true, creative distribution (p) and uses that to run the validation coin flip.
+> 
+> If a greedy draft gets stuck in a repetitive loop and repeatedly suggests a boring word, the target model looks at its own distribution. If the target only assigns a 2% chance to that word, it will reject the draft's suggestion 98% of the time. The moment it rejects it, the loop is instantly shattered, and the target samples a creative fallback token from its own true distribution.
+> 
+> **How the Math Collapses Elegantly**
+> 
+> When the draft acts greedily, it is mathematically handing us a chosen token 100% of the time. This means its effective proposal probability for that word becomes q(x) = 1.0.
+>
+> Look at what happens when you plug q=1.0 into our Phase 1 formula:
+> $$\alpha (x)=\min \left(1,\frac{p(x)}{1.0}\right)=p(x)$$
+> 
+> The fraction completely disappears! This leads to a beautiful shortcut: If the draft model is greedy, the target model can use its own raw probabilities exactly as they are to run the acceptance coin flip.
+> 
+> Furthermore, because the draft model didn't softly under-propose anything (it completely ignored all other words, meaning q=0 for the rest of the vocabulary), the complex Phase 2 fallback formula collapses too. If a rejection happens, the target doesn't need to calculate a deficit menu—it simply samples a replacement token directly from its own original target distribution.
+> 
+> **The Real Trade-Off: Speed, Not Quality**
+> 
+> If a greedy draft doesn't hurt quality and simplifies the math, why would anyone use a sampled draft? It comes down to acceptance rates (speed).
+> 
+> If the target model is running at a very high temperature (highly creative and wild), a boring, greedy draft will constantly make predictable suggestions that the target model hates. The target will end up rejecting almost everything. You won't lose quality, but you will lose your speedup because you are wasting time running a draft model whose suggestions get constantly thrown away.
+> 
+> - Greedy Draft: Easiest math, 100% target quality, but acceptance rates can drop on highly creative/high-temperature prompts.
+> - Sampled Draft: Matches the "creative vibe" of high-temperature targets better, keeping acceptance rates steadier and faster during creative tasks.
+
 
 ---
 
