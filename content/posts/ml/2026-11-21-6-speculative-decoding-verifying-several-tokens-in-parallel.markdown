@@ -216,6 +216,196 @@ The second case removes exactly the draft's excess probability mass. Rejection t
 
 A naive rule such as "accept whenever the target assigns a reasonably high probability" is not enough. It may produce fluent text, but it generally changes the target distribution.
 
+> The formulas here look crazy, so let's try to reason what's going on here first. 
+>
+> **First of all, what changed that formulas got so scary suddenly?**
+> 
+> Not much, previously we were dealing with a general case of speculative decoding which is more or less greedy (argmax). Now we started doing random sampling in both target and draft model.
+>
+> **Problem with greedy**
+>
+> Apart from previous problem we saw related to local maxima which leads to quality drop, there is one specific problem of greedy with speculative decoding. Let's say draft predicted a token "mat" gets 49% score and "chair" gets 50%. So draft used greedy and sent "mat" as its suggestion, while target came up with 50% for "mat" and 49% for "chair", if target greedily picks "mat" it outright discards "mat" because it doesn't match its argmax, and margin by which doesn't even matter. This causes another problem, such strict discarding even when the difference is very small cuts down the advantage of speculative decoding. Because rejecting draft's suggestion means it has to drop the next suggested tokens as well, which it already spent time verifying. 
+>
+> **A refresher on process**
+>
+> - A draft model makes 4 suggestions p1, p2, p3 and p4. Now we can for sure go ahead and use greedy in draft model, but i will dedicate a full section for it. For now let's assume draft used random sampling to produce these tokens. Which means it generated a distribution say "mat" 50%, "chair" 30%, "rug" 10%, it generates a random number between 1 to 100 (let's say spinning the needle on pie chart where each token marks it region with range - say "mat" takes 1 to 50, ...). Important point here is spinning needle is random, which means tokens taking larger region obviously will have advantage, but there is a still a chance that model selects "rug". 
+> Draft repeats process 4 times and hands over to target, we call this as **proposition** now target runs its forward pass and comes up with 4 final distributions "p". Its gonna spin needle,.... but on what? Its tempting to say its own distribution "q" of course, but we can't use target's distribution "q" blindly to spin the needle. 
+>
+> **The problem with using target's distribution**
+>
+> Remember the one promise we made during speculative decoding: we will never let draft model pollute the decisions of target model. When using random distribution, we have to ensure output tokens mirror the distribution of target model and draft model has no influence. Just using one run as reference will blindside the distribution, so let's see what happens when we generate multiple runs and whether target model's output distribution remains intact.
+>
+> **The Flaw of Raw Probability (Target's probability) (A Visual Experiment)**
+>
+> Imagine a vocabulary with just two words: "cat" and "dog".
+> - **Target Model (p₁)**: Truly wants "cat" **60%** of the time, and "dog" **40%** of the time.
+> - **Draft Model (q₁)**: Is biased. It wants "cat" **90%** of the time, and "dog" **10%** of the time.
+>
+> Let's simulate what happens if the draft samples a token, and the target uses its raw probability as a coin flip to validate it.
+> 1. The Draft hands over a token:
+>	- 90% of the time, it hands over "cat".
+>	- 10% of the time, it hands over "dog".
+> 2. The Target validates using its raw probability as the acceptance rate:
+>	- If it gets "cat", it rolls a 60% chance to accept.
+>	- If it gets "dog", it rolls a 40% chance to accept.
+> 3. Let's calculate how often "cat" actually gets accepted into the final text:
+>	- Chance Draft proposes "cat" × Chance Target accepts "cat"
+>	- $90\% \times 60\% = \mathbf{54\%}$
+> 4. Let's calculate how often "dog" actually gets accepted into the final text:
+>	- Chance Draft proposes "dog" × Chance Target accepts "dog"
+>	- $10\% \times 40\% = \mathbf{4\%}$
+>
+> **Look at the Disaster!**
+>
+> The total acceptance rate is 54% + 4% = 58%. The remaining 42% of the time, the target rejects the token and has to pick a backup.
+>
+> **One line conclusion:** The output is already influenced by draft's probability distribution when it did random sampling, so if we do random sampling on target for same token, the output distribution is product of probability for each token in both models. But we want the final distribution (net distribution) to be equal to the target's distribution, which means we need to somehow cancel out the effect of draft's distribution which is how the formula is created. 
+> 
+> Again None of this is apparent for a single run, we have to think of multiple repeated runs for same output token and think about the distribution it forms.
+>
+> **The Formula**
+>
+> Now draft has already proposed 4 tokens, which means its probability distribution has already worked its game, so we can't touch draft's distribution. But what we can do is remodel the target's distribution $p$ into $p'$, such that the net distribution is $p$. 
+>
+> Now we know the actual net distribution is $p.q$. So the equation becomes $$p = p'.q$$, which gives $$p' = p/q$$
+> 
+> The is the base formula, but can we use it as it is in all cases? Let's take some cases
+> 
+> Let's start with above example draft (cat 90%, dog 10%) and target (cat 60%, dog 40%). The remodelled distribution for target $p'$ is (cat 0.6/0.9 = 0.666) (dog 0.4/0.1 = 4). Now let's calculate net distribution just to verify it's same as $p$ (cat 0.666x0.9 = 0.6 (rounded)) (dog 4x0.1 = 0.4), yes its same, so no problem right? Well if we look at $p'$ for dog its **4**? It breaks the probability distribution because they must add upto 1, and this alone is 4. 
+> 
+> **Redistribution: Solving the probability > 1 problem**
+>
+> When $p' = \frac{0.4}{0.1} = 4$, the math tells you a physical truth: The target model wants "dog" 4 times more than the draft model is capable of proposing it.
+> 
+> Because a probability cannot be 4 (it caps at 100%), the target model has to split its strategy into two entirely separate phases to make up for the draft model's neglect.
+>
+> **Phase 1: The Acceptance Filter (Shaving off the excess)**
+>
+> For words like "cat" where the draft over-proposed ($q > p$), the ratio $p/q$ is a safe fraction ($0.6 / 0.9 = 66.6\%$). The target can use this directly as its coin-flip acceptance rate!
+> But for words like "dog" where the draft under-proposed ($q < p$), the target cannot scale up its acceptance probability past $1.0 (100\%)$. It simply caps it at $1.0$.
+>
+> This is exactly why the formula uses a $\min $ function:
+>
+> $$\alpha (x)=\min \left(1,\frac{p(x)}{q(x)}\right)$$
+> Let's look at the lifetime average after this capping phase:
+> - "Cat" net frequency: $90\% \text{ (Draft)} \times 66.6\% \text{ (Filter)} = \mathbf{60\%}$. (Perfect!)
+> - "Dog" net frequency: $10\% \text{ (Draft)} \times 100\% \text{ (Capped Filter)} = \mathbf{10\%}$. (Uh oh, target wanted $40\%$, so it is missing $30\%$).
+>
+> **Phase 2: The Fallback Distribution (Giving back the missing weight)**
+>
+> Whenever that \(30\%\) rejection happens, the target model opens a brand new, custom fallback menu called the Residual Distribution ($p_{residual}$).
+> Its job is to hand out the exact percentage points that under-proposed words (like "dog") lost out on during Phase 1.
+> How do we build this fallback menu?
+> 1. Subtract the draft's mass from the target's mass $(p - q)$:
+>	- For "cat": $60\% - 90\% = -30\%$. (The draft gave us too much). We set negative values to 0 using a $max(0, \cdot)$ filter. "Cat" is banned from the fallback menu.
+>	- For "dog": $40\% - 10\% = \mathbf{+30\%}$. (This is exactly the missing mass!)
+> 2. Normalize it: Divide by the sum of all remaining options so it sums to 1. Since only "dog" remains with $+30\%$, it gets $\frac{30\%}{30\%} = 100\%$ of the fallback menu.
+>
+> **The Final Multiplication**
+> 
+> Now, look at how the lifetime average of the fallback phase solves our crisis:
+$$\text{Rejection\ Rate}\times \text{Fallback\ Chance\ of\ Dog}=30\%\times 100\%=\mathbf{30\%}$$
+> Add them together:
+> - Total "Cat" in final text: $60\% \text{ (Acceptance)} + 0\% \text{ (Fallback)} = \mathbf{60\%}$
+> - Total "Dog" in final text: $10\% \text{ (Acceptance)} + 30\% \text{ (Fallback)} = \mathbf{40\%}$
+> 
+> The crisis is averted. The capped probability from Phase 1 combined with the fallback distribution from Phase 2 seamlessly re-balances the universe to match the target's true identity.
+>
+> **The Problem in Understanding**
+>
+> 1. The problem i had trouble understanding is look at the numbers for $p'$ for cat $66\%$ and dog $100\%$ (capped down from 4). This doesn't seem right... we said $p'$ is the remodelled distribution on which we will sample on, but it is adding up to $166\%$, which doesn't seem right at all/
+> 
+> 2. If we look at the above numbers the final distribution we got after all that residual redistribution is just $p$ right? why didn't we just directly use it? 
+>
+> Because it makes sense as well right? This was my initial complete thought process. 
+>
+> The way i imagined it is a funnel with 2 stages, first stage is draft's distribution q, which has already happened, now target initially comes up with its own distribution p, this is knob we can turn. Because we want the end distribution $p.q$ to look like $p$, so we turn $p'$ into $p/q$. Once the target rejects proposed token, what's the point of residual redistribution flow? because once its rejected, we have to discard suffix anyways, target might as well use its own decision and sample from its initial distribution $p$ for this and start a new loop where draft proposes again?
+>
+> Turns out the answer is right in front of us, we just need to take a deep breath and go through it again slowly
+>
+> **Walking through the process again, more slowly**
+>
+> There are 2 pipelines. First is decision making, here we take draft proposed token as input. Now we (target) have a choice to make - accept/reject that token - our only business is with that token, nothing else. So we remodel $p'$ such that its $p/q$, for cat it was $66\%$, for dog it was $100\%$ (after capping) - the reason i got confused here is because i thought how come total is $166\%$, because i forgot our business is either with cat or dog never both at the same time. Now using this remondelled $p'$ target spins needle and the decision is either accept or reject. If the decision is accept, the step is done and we move on to next token (notice how no residual redistribution in accept flow!)
+>
+> The previous example was too simple which is why it looked like we can just sample on target model's $p$ after rejecting it. The thought that led to this was: target has already rejected draft's proposal, so instead of checking whether to accept or reject draft's proposed token, let's throw away everything: the remodelled $p'$, the draft's suggestion and only do a random sample on $p$ as if we would have done without speculative decoding: the choice seems very sensible right? Becuase anyways once target rejects draft's suggestion the suffix has to be discarded, the residual redistribution was just so that target can pick this a value for this token and move on with next loop where draft proposes new set of tokens. Seems perfectly valid, why not? suffix has to go anyway, why do we need residual redistribution just to pick this token? Because target's own $p$ is not influenced by draft anyways (we are not considering the effect of target would have accepted draft's previous suggestion - because once target accepts a draft's suggestion - it owns it, that's the whole promise of speculative decoding - draft has no influence on target's quality). 
+>
+> There is truth in above sentence, and everything mentioned there is completely true. The place where we went wrong is we treated the rejection flow as independent event, while its not. Because rejection itself is probabilstic and by using $p$ in rejection flow we have polluted the net distribution which is the whole promise. To explain it more clearly, let's take a 3 word example this time. 
+>
+> **The 3-Word Edge Case: Why p and the Residual are NOT Equivalent**
+>
+>Imagine our vocabulary now has three words: "cat", "dog", and "bird".
+>
+> - Target's true wish (p): "cat" = 60%, "dog" = 20%, "bird" = 20%
+> - Draft's bias (q): "cat" = 90%, "dog" = 5%, "bird" = 5%
+> 
+> Let's calculate the Acceptance Filter rates $(min(1, p/q))$:
+> 
+> - $\alpha(\text{"cat"})$ = 60 / 90 = $\mathbf{66.6\%}$
+> - $\alpha(\text{"dog"})$ = 20 / 5 = $\text{400\%} \rightarrow \text{capped at } \mathbf{100\%}$
+> - $\alpha(\text{"bird"})$ = 20 / 5 = $\text{400\%} \rightarrow \text{capped at } \mathbf{100\%}$
+> 
+> Now let's look at what gets successfully accepted into the final text over many runs (Draft % × Acceptance %):
+> 
+> - Accepted "cat": $90\% \times 66.6\% = \mathbf{60\%}$ (Target is fully satisfied!)
+> - Accepted "dog": $5\% \times 100\% = \mathbf{5\%}$ (Target still wants 15% more)
+> - Accepted "bird": $5\% \times 100\% = \mathbf{5\%}$ (Target still wants 15% more)
+> 
+> Total accepted tokens = 60% + 5% + 5% = 70%.
+> 
+> Total rejections requiring a fallback token = 30%. (This 30% only happens when "cat" gets rejected by its filter).
+>
+> So when draft proposes "dog" and "bird" target accepts it all the times. But when draft proposes "cat" target accepts it $66\%$ of the times (which in turn leads to net acceptance rate of $60\%$).
+> 
+> Again all these need not add upto 1, because our business is only with 1 token. 
+>
+> **Strategy 1: Our Idea (Spinning the needle on original p)**
+>
+> If we just use the target's original distribution (p) during that 30% rejection phase, let's see how much extra weight each word gets:
+> - Extra "cat": $30\% \text{ rejection rate} \times 60\% \text{ original chance} = \mathbf{18\%}$
+> - Extra "dog": $30\% \text{ rejection rate} \times 20\% \text{ original chance} = \mathbf{6\%}$
+> - Extra "bird": $30\% \text{ rejection rate} \times 20\% \text{ original chance} = \mathbf{6\%}$
+>
+> The Grand Total for Strategy 1:
+>
+> - Final "Cat": 60% (from acceptance) + 18% (from fallback) = 78%
+> - Final "Dog": 5% (from acceptance) + 6% (from fallback) = 11%
+> - Final "Bird": 5% (from acceptance) + 6% (from fallback) = 11%
+> 
+> The system failed. The target wanted 60/20/20, but we generated 78/11/11. "Cat" bloated up, while "dog" and "bird" got starved.
+>
+> We can see here why rejection is not independent process, because rejection itself happens in only $30\%$ of the cases. And if we remember the main promise the overall distribution of target should remain unchanged, whether it accepts or rejects draft's suggestion is invisible to an outsider. If i run the same step 1000 times, the tokens picked by target should reflect its own distribution $p$. 
+>
+> **Strategy 2: The Residual Distribution Flow**
+>
+> The real algorithm builds a deficit menu (p - q), completely zeroing out any word that went negative:
+> 
+> - "Cat" deficit: $60\% - 90\% = -30\% \rightarrow \mathbf{0\%}$
+> - "Dog" deficit: $20\% - 5\% = \mathbf{+15\%}$
+> - "Bird" deficit: $20\% - 5\% = \mathbf{+15\%}$
+> 
+> Now we normalize this deficit menu so it sums to 100%. The total remaining mass is 15% + 15% = 30%.
+> 
+> - Normalized Fallback for "dog": $\frac{15\%}{30\%} = \mathbf{50\%}$
+> - Normalized Fallback for "bird": $\frac{15\%}{30\%} = \mathbf{50\%}$
+> - Normalized Fallback for "cat": $\mathbf{0\%}$
+> 
+> Now, let's sample from this menu during our 30% rejection phase:
+> - Extra "cat": $30\% \times 0\% = \mathbf{0\%}$
+> - Extra "dog": $30\% \times 50\% = \mathbf{15\%}$
+> - Extra "bird": $30\% \times 50\% = \mathbf{15\%}$
+>
+> The Grand Total for Strategy 2:
+>
+> - Final "Cat": 60% + 0% = 60%
+> - Final "Dog": 5% + 15% = 20%
+> - Final "Bird": 5% + 15% = 20%
+> 
+> Perfect match. The target's true identity is preserved.
+>
+> One interesting thing to notice is the total rejection percantage in net distribution $30\%$ exactly matches the individual sums $(p-q)$ ($15\%$ + $15\%$ = $30\%$). This happened even after we lost the value of $p'$ by capping it to $100\%$. It can be proven algebraically in simple way on why it still adds up. We can easily see capping $400\%$ to $100\%$ reduced overall product of "dog" and "bird" to $5\%$ (loss of $15\%$ twice) 
+
+
+
 ---
 
 ## 6. A numerical example: a biased draft, an exact result
