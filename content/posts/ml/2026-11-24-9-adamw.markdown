@@ -1,84 +1,433 @@
 ---
-title: "AdamW — What Happens to One Weight After Backprop?"
-date: 2026-11-24T00:02:00+05:30
+title:  "AdamW: What Happens to One Weight After Backprop?"
+date:   2026-11-24T00:02:00+05:30
 categories: ["ml"]
-tags: ["ml", "training", "optimization", "adamw", "gradients"]
+tags: ["ml", "training", "optimization", "adamw", "gradients", "language-models"]
 ---
 
-# AdamW — What Happens to One Weight After Backprop?
+# AdamW: What Happens to One Weight After Backprop?
 
-The [PagedAttention note]({{< relref "posts/ml/2026-11-24-8-paged-attention.markdown" >}}) ended by asking what state you need once the weights themselves can move. The [training note]({{< relref "posts/ml/2026-09-20-3-training-a-language-model-end-to-end.markdown" >}}) already gave you a gradient for every parameter. Pick one weight. Its gradient was positive on the previous batch and is negative on this one. Can AdamW still *decrease* the weight?
+The [PagedAttention note](/posts/ml/2026-11-24-8-paged-attention) ended a run of inference notes: all of those systems changed execution while the learned weights stayed fixed. Return now to the [language-model training note](/posts/ml/2026-09-20-3-training-a-language-model-end-to-end). A batch has gone through the model, cross-entropy has produced a scalar loss, and backpropagation has produced one gradient for every parameter.
 
-## 1. What survives from one batch to the next?
+What happens next?
 
-Let $w_0$ be the starting weight. At update number $t$, let $g_t$ be the derivative of the current batch's mean loss with respect to the weight, evaluated at $w_{t-1}$. Both are scalars. With ordinary gradient descent and positive learning rate $\eta$, you would subtract $\eta g_t$. Knowing today's gradient and weight would be enough.
+With plain stochastic gradient descent, the answer is immediate: multiply the gradient by the learning rate and subtract it. AdamW keeps additional state. It remembers the recent direction and scale of each coordinate's gradients, normalizes its first estimates so zero initialization does not shrink them, and applies weight decay separately from the adaptive gradient update.
 
-Adam keeps two running estimates for that coordinate. The **first moment** $m_t$ tracks the signed gradient. The **second raw moment** $v_t$ tracks its square. A large negative gradient contributes positively to the second estimate. Squaring before averaging lets you see a history of large gradients even if their signs cancel.
+Pick one scalar weight $w$. Suppose its previous batch gradient was positive and its current batch gradient is negative. Plain SGD would immediately reverse that coordinate's movement. Can AdamW still **decrease** the weight after the negative gradient?
 
-Let $\beta_1$ and $\beta_2$ be scalar retention fractions between zero inclusive and one exclusive. Starting with $m_0=v_0=0$, update them once per optimizer step:
+Yes. To see why, follow the two pieces of optimizer memory and then calculate two complete updates.
 
-$$
-m_t=\beta_1 m_{t-1}+(1-\beta_1)g_t,\qquad
-v_t=\beta_2 v_{t-1}+(1-\beta_2)g_t^2.
-$$
+---
 
-For a parameter matrix $W$ with $r$ rows and $c$ columns, its gradient and both moment arrays all have shape $(r,c)$. Squaring, dividing, and taking square roots are elementwise. Each weight has its own history. Even a single projection matrix therefore needs two parameter-sized arrays of optimizer state during training. [Adam paper](https://arxiv.org/abs/1412.6980)
+## 1. Where the optimizer sits in training
 
-## 2. Why correct the first few steps?
+At update number $t$, let $g_t$ be the derivative of the current batch's mean loss with respect to one weight, evaluated at the old value $w_{t-1}$. Both are scalars.
 
-Try a constant gradient of 2 with $\beta_1=0.5$. The running estimate reads 1, then 1.5, then 1.75. None of your batches produced a gradient below 2. Those small estimates come from the choice to initialize history at zero.
+Plain SGD uses:
 
-After $t$ steps the observed gradients have total coefficient $1-\beta_1^t$ in $m_t$. Divide by this mass. Do the same with the second estimate using its own retention factor. The corrected estimates are
+$$w_t=w_{t-1}-\eta_tg_t$$
 
-$$
-\hat m_t=\frac{m_t}{1-\beta_1^t},\qquad
-\hat v_t=\frac{v_t}{1-\beta_2^t}.
-$$
+where $\eta_t>0$ is the learning rate for this update. If $g_t$ is positive, the weight decreases. If $g_t$ is negative, it increases. Once the current gradient and old weight are known, no earlier batch is needed to compute the update.
 
-For a constant gradient these recover its value and square on the very first step. For varying gradients they give normalized, exponentially weighted averages. The adaptive direction is $\hat m_t/(\sqrt{\hat v_t}+\epsilon)$, where $\epsilon$ is a small positive scalar that stabilizes division near zero. Its numerator remembers direction. Its denominator sets the scale using the recent root-mean-square gradient.
-
-## 3. Put weight decay on its own path
-
-Let $\lambda$ be the weight-decay coefficient. AdamW applies a proportional shrink to the old weight and subtracts the adaptive update:
-
-$$
-w_t=(1-\eta\lambda)w_{t-1}
-       -\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}.
-$$
-
-Why give the shrink its own path? In ordinary gradient descent, adding an L2 penalty $\lambda w^2/2$ to the loss adds $\lambda w$ to the gradient. Algebraically you get the same shrink factor. If you feed $g_t+\lambda w_{t-1}$ into Adam's moment estimates, that penalty also changes the running direction and the denominator. Two weights with the same current value but different gradient histories can then experience different effective regularization. AdamW makes the fractional shrink $\eta\lambda$ explicit for every weight in the decay group. [Decoupled Weight Decay Regularization](https://arxiv.org/abs/1711.05101)
+AdamW inserts an optimizer between backpropagation and that final weight change:
 
 ```text
-batch gradient ---- first and second moments ---- adaptive step ---+
-                                                                   |
-old weight -------- proportional shrink ---------------------------+--- updated weight
+forward pass → loss → backward pass → gradient gₜ
+                                         │
+                                         ▼
+                              update optimizer memory
+                                         │
+                                         ▼
+                           compute direction and scale
+                                         │
+old weight wₜ₋₁ ─────────────────────────┤
+                                         ▼
+                                  new weight wₜ
 ```
 
-## 4. Follow two updates with pencil and paper
+The model still determines the gradient. The optimizer decides how to use the history of gradients to move the parameter. It does not add a layer to the model or change the loss computed by the forward pass.
 
-Start at $w_0=1$. Choose $\eta=0.1$, $\lambda=0.1$, and $\beta_1=\beta_2=0.5$ to keep the arithmetic visible. Take $\epsilon=10^{-8}$ and round the displayed values. Supply two measured batch gradients, $g_1=2$ and $g_2=-0.5$.
+For a parameter matrix $W$ with shape $(r,c)$, its gradient has the same shape. AdamW's operations are elementwise: every coordinate gets its own optimizer history while usually sharing a scalar learning rate with the rest of its parameter group.
 
-**First batch.** The raw moments are $m_1=1$ and $v_1=2$. Dividing both by $1-0.5=0.5$ gives $\hat m_1=2$ and $\hat v_1=4$. The adaptive direction is approximately $2/\sqrt4=1$. The old weight shrinks to $0.99$, then the adaptive step subtracts $0.1$. You end at $w_1\approx0.89$.
+---
 
-**Second batch.** Before calculating, predict the sign of $m_2$. Half of the old moment survives. The new negative gradient contributes only $-0.25$. Together they give
+## 2. Adam keeps two running estimates per coordinate
 
-$$
-m_2=0.5(1)+0.5(-0.5)=0.25,\qquad
-v_2=0.5(2)+0.5(-0.5)^2=1.125.
-$$
+Adam stores two values for every trainable coordinate:
 
-The correction divisor is now $1-0.5^2=0.75$. You get $\hat m_2=1/3$ and $\hat v_2=1.5$. The shrink takes $0.89$ to $0.8811$. The adaptive step subtracts another $0.1(1/3)/\sqrt{1.5}\approx0.02722$, leaving $w_2\approx0.85388$.
+- the **first moment** $m_t$, an exponentially weighted average of signed gradients;
+- the **second raw moment** $v_t$, an exponentially weighted average of squared gradients.
 
-Go back to the opening question. Even with decay switched off, the adaptive part of this second step would still decrease the weight. Today's gradient reversed, but its magnitude was too small to reverse the first moment. You can now predict the exact negative gradient that would have made the adaptive part zero on step two.
+Starting with $m_0=0$ and $v_0=0$, update them once per optimizer step:
 
-## 5. What counts as one step?
+$$m_t=\beta_1m_{t-1}+(1-\beta_1)g_t$$
 
-Suppose a batch is too large to fit in memory. You compute gradients on two equal-sized microbatches at the same weights. If each loss is a mean, give each half weight before accumulating gradients. You now have the full-batch mean gradient. Advance the optimizer once: one increment of $t$, one update of each moment and one application of decay. With deterministic per-example computation this reproduces a full-batch step up to numerical rounding.
+$$v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2$$
 
-Calling the optimizer after the first microbatch creates a different experiment. The second gradient is now evaluated at different weights and your moment estimates have advanced twice. With unequal numbers of contributing tokens, weight each microbatch mean by its fraction of the total contributing tokens. Equal weighting would give a short microbatch too much influence.
+The retention factors satisfy $\beta_1,\beta_2\in[0,1)$. Common defaults are 0.9 and 0.999, but we will use 0.5 for both in the worked example to keep the arithmetic visible.
 
-## 6. Pause theory here
+### The first moment remembers direction
 
-**Lab 3.9 — dense training** exercises the full-batch versus accumulated-gradient comparison. When you reach it, pick one projection weight and record its gradient, its two moments, and its value before and after the step. For an even smaller exercise, feed the two scalar gradients above directly to AdamW. Predict the second weight before inspecting it.
+The sign of a gradient matters to $m_t$. Positive and negative gradients can cancel.
 
-One question to carry into training schedules: if you halve the learning rate halfway through training, which two terms of the weight update change immediately, and which stored quantities retain their history?
+This plays a role similar to momentum: the update can continue in the direction established by earlier batches even when the latest gradient points somewhere else. It is not a promise to ignore new evidence. Each new gradient contributes with weight $1-\beta_1$, while the old estimate is retained with weight $\beta_1$.
+
+### The second moment remembers scale, not direction
+
+Squaring removes the sign:
+
+$$(-4)^2=4^2=16$$
+
+A large negative gradient therefore makes $v_t$ larger just as a large positive gradient does. If gradients alternate in direction but remain large, $m_t$ may shrink through cancellation while $v_t$ remains large.
+
+This is called the second **raw** moment because it averages $g^2$ directly. It does not subtract the mean gradient squared, so it is not literally the statistical variance of the gradient.
+
+A useful mental model is:
+
+```text
+mₜ: which way have recent gradients been pulling, on average?
+vₜ: how large have recent gradients been, regardless of direction?
+```
+
+For an entire parameter matrix $W\in\mathbb{R}^{r\times c}$, both $M$ and $V$ also have shape $(r,c)$. Squaring, dividing, and taking square roots happen independently at every coordinate.
+
+---
+
+## 3. Why the raw estimates need bias correction
+
+Both histories start at zero. That initialization is convenient, but it makes the early raw estimates too small.
+
+Suppose every batch produces the same gradient $g=2$, and $\beta_1=0.5$. The first-moment recurrence gives:
+
+| step $t$ | raw $m_t$ | observed gradients so far |
+|---:|---:|---|
+| 1 | $0.5(0)+0.5(2)=1$ | 2 |
+| 2 | $0.5(1)+0.5(2)=1.5$ | 2, 2 |
+| 3 | $0.5(1.5)+0.5(2)=1.75$ | 2, 2, 2 |
+
+No observed gradient was below 2. The values 1, 1.5, and 1.75 are small because each recurrence initially includes a large share of the artificial starting value $m_0=0$.
+
+Expand the recurrence to see the correction. After $t$ steps:
+
+$$m_t=(1-\beta_1)\sum_{i=1}^{t}\beta_1^{t-i}g_i$$
+
+The coefficients assigned to the real gradients sum to:
+
+$$(1-\beta_1)\sum_{i=1}^{t}\beta_1^{t-i}=1-\beta_1^t$$
+
+Dividing by that total weight gives a properly normalized exponentially weighted average. Apply the same idea to the second moment with its own retention factor:
+
+$$\hat m_t=\frac{m_t}{1-\beta_1^t},\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^t}$$
+
+For the constant-gradient example:
+
+| step $t$ | correction $1-0.5^t$ | $\hat m_t$ |
+|---:|---:|---:|
+| 1 | 0.5 | $1/0.5=2$ |
+| 2 | 0.75 | $1.5/0.75=2$ |
+| 3 | 0.875 | $1.75/0.875=2$ |
+
+The correction exactly removes the artificial early shrinkage for a constant gradient. With varying gradients, it produces a normalized weighted average of the observations actually seen.
+
+As $t$ grows, $\beta_1^t$ and $\beta_2^t$ approach zero, so the correction factors approach 1. Bias correction matters most at the beginning of optimization—or when loading trained weights with a fresh, empty optimizer state.
+
+---
+
+## 4. The adaptive direction combines the two memories
+
+Adam forms the direction:
+
+$$a_t=\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}$$
+
+where $\epsilon$ is a small positive constant that keeps division numerically stable near zero. It is not the learning rate.
+
+The numerator carries recent direction. The denominator tracks the recent root-mean-square gradient magnitude. Together they make the update coordinate-specific.
+
+### Consistent gradients produce a confident direction
+
+On the very first step with nonzero gradient $g_1$, bias correction gives:
+
+$$\hat m_1=g_1,\qquad\hat v_1=g_1^2$$
+
+Therefore:
+
+$$a_1=\frac{g_1}{|g_1|+\epsilon}$$
+
+Ignoring the tiny $\epsilon$, the first adaptive direction is approximately $+1$ for a positive gradient and $-1$ for a negative one. Adam does not simply take the raw gradient's magnitude as its step size.
+
+### Conflicting gradients produce a smaller direction
+
+If recent gradients alternate in sign, their signed average $\hat m_t$ can become small. Their squares do not cancel, so $\hat v_t$ stays comparatively large. The ratio then shrinks.
+
+This is the behavior we want from the two memories: consistent evidence supports a clear direction; conflicting evidence makes that coordinate's movement more cautious.
+
+The learning rate still sets the overall scale. Adam's adaptivity does not make $\eta_t$ irrelevant, and it does not eliminate the need to choose or schedule it.
+
+---
+
+## 5. AdamW puts weight decay on a separate path
+
+Let $\lambda$ be the weight-decay coefficient. One common AdamW update is written:
+
+$$w_t=(1-\eta_t\lambda)w_{t-1}-\eta_ta_t$$
+
+Expanding $a_t$ gives the full expression:
+
+$$w_t=(1-\eta_t\lambda)w_{t-1}
+-\eta_t\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}$$
+
+There are two distinct contributions to the change:
+
+$$\underbrace{-\eta_t\lambda w_{t-1}}_{\text{proportional weight decay}}
+\qquad\text{and}\qquad
+\underbrace{-\eta_ta_t}_{\text{adaptive gradient step}}$$
+
+Decay pulls the old weight toward zero in proportion to its current value. The adaptive step uses the gradient history. Both are scaled by the learning rate.
+
+### Why not just add L2 regularization to the loss?
+
+For ordinary SGD, adding the penalty
+
+$$\frac{\lambda}{2}w^2$$
+
+to the loss adds $\lambda w$ to its gradient. The update becomes:
+
+$$w_t=w_{t-1}-\eta_t(g_t+\lambda w_{t-1})
+=(1-\eta_t\lambda)w_{t-1}-\eta_tg_t$$
+
+That is exactly the same separation algebraically.
+
+With Adam, however, adding $\lambda w_{t-1}$ to the gradient before the moment updates also changes $m_t$ and $v_t$. The penalty then influences both the remembered direction and the adaptive denominator. Two coordinates with the same current weight but different gradient histories can consequently experience different effective regularization.
+
+**AdamW decouples the decay from the gradient-based moments.** The gradient history determines the adaptive step; the current weight determines the explicit shrink.
+
+```mermaid
+flowchart TB
+    G["batch gradient gₜ"] --> M["update first moment mₜ"]
+    G --> V["update second raw moment vₜ"]
+    M --> MH["bias-correct m̂ₜ"]
+    V --> VH["bias-correct v̂ₜ"]
+    MH --> A["adaptive direction<br/>m̂ₜ / (√v̂ₜ + ε)"]
+    VH --> A
+    A --> U["−ηₜ × adaptive direction"]
+    W["old weight wₜ₋₁"] --> D["−ηₜλ × old weight"]
+    D --> N["new weight wₜ"]
+    U --> N
+```
+
+In practice, some parameter groups such as biases or normalization parameters are often excluded from decay. That is a configuration choice; the formula above applies to parameters in a decay-enabled group.
+
+---
+
+## 6. Follow two updates with pencil and paper
+
+Start with:
+
+```text
+initial weight       w₀ = 1
+learning rate        η = 0.1
+weight decay         λ = 0.1
+retention factors    β₁ = β₂ = 0.5
+stability constant   ε = 10⁻⁸
+initial moments      m₀ = v₀ = 0
+```
+
+The batch gradients are:
+
+$$g_1=2,\qquad g_2=-0.5$$
+
+We use a constant learning rate here so the optimizer mechanics stay separate from the next note's learning-rate schedule. Displayed results are rounded.
+
+### Update 1: a positive gradient
+
+The raw moments are:
+
+$$m_1=0.5(0)+0.5(2)=1$$
+
+$$v_1=0.5(0)+0.5(2^2)=2$$
+
+The bias-correction divisor is $1-0.5=0.5$ for both moments:
+
+$$\hat m_1=\frac{1}{0.5}=2,\qquad
+\hat v_1=\frac{2}{0.5}=4$$
+
+The adaptive direction is approximately:
+
+$$a_1=\frac{2}{\sqrt4+10^{-8}}\approx1$$
+
+Weight decay first shrinks the old weight from 1 to:
+
+$$(1-0.1\times0.1)\times1=0.99$$
+
+The adaptive step subtracts $0.1\times1=0.1$:
+
+$$\boxed{w_1\approx0.99-0.10=0.89}$$
+
+The raw first moment is only 1, but bias correction recovers 2. The adaptive direction has magnitude approximately 1 rather than magnitude 2.
+
+### Update 2: the gradient reverses
+
+Before calculating, notice the tension. Half of the old positive first moment survives, while the new negative gradient contributes only $-0.25$:
+
+$$m_2=0.5(1)+0.5(-0.5)=0.25$$
+
+The second moment uses the square:
+
+$$v_2=0.5(2)+0.5(-0.5)^2=1.125$$
+
+The bias-correction divisor is now $1-0.5^2=0.75$:
+
+$$\hat m_2=\frac{0.25}{0.75}=\frac13$$
+
+$$\hat v_2=\frac{1.125}{0.75}=1.5$$
+
+So the adaptive direction remains positive, but it is much smaller than on the first step:
+
+$$a_2=\frac{1/3}{\sqrt{1.5}+10^{-8}}\approx0.27217$$
+
+Decay shrinks the old weight to:
+
+$$0.89(1-0.1\times0.1)=0.8811$$
+
+The adaptive step subtracts:
+
+$$0.1\times0.27217\approx0.027217$$
+
+Therefore:
+
+$$\boxed{w_2\approx0.8811-0.027217=0.853883}$$
+
+### Read the result, not just the arithmetic
+
+| quantity | update 1 | update 2 |
+|---|---:|---:|
+| batch gradient $g_t$ | 2 | −0.5 |
+| raw first moment $m_t$ | 1 | 0.25 |
+| raw second moment $v_t$ | 2 | 1.125 |
+| corrected first moment $\hat m_t$ | 2 | 1/3 |
+| corrected second moment $\hat v_t$ | 4 | 1.5 |
+| adaptive direction $a_t$ | ≈ 1 | ≈ 0.27217 |
+| weight after update | ≈ 0.89 | ≈ 0.853883 |
+
+The current gradient is negative, yet the weight decreases. Ordinary SGD without decay would move this coordinate **up** by $0.1\times0.5=0.05$ on the second batch. AdamW's adaptive component still moves it **down** by approximately 0.027217 because the first moment has not reversed.
+
+Even without weight decay, the second adaptive update would decrease the weight. Decay adds a separate downward contribution here because the old weight is positive.
+
+What negative gradient would exactly cancel the surviving first moment on update 2? Set $m_2=0$:
+
+$$0.5(1)+0.5g_2=0\quad\Longrightarrow\quad g_2=-1$$
+
+At $g_2=-1$, the adaptive direction becomes zero, although weight decay can still change the parameter.
+
+---
+
+## 7. What counts as one optimizer step?
+
+Suppose a batch is too large to fit in memory. Split it into two microbatches and run backward on both at the **same weights**. If the intended loss is the mean over all contributing targets, scale each microbatch's contribution before accumulating its gradients.
+
+For equal-sized microbatches with mean losses $L_a$ and $L_b$:
+
+$$L=\frac12L_a+\frac12L_b$$
+
+If they contain different numbers of contributing targets, weight them by target count rather than giving each microbatch an equal vote. A short microbatch should not influence the full-batch mean as much as a long one.
+
+Once the complete gradient has accumulated, advance the optimizer once:
+
+```text
+clear accumulated gradients
+backward on weighted microbatch losses at unchanged weights
+apply any intended gradient clipping to the accumulated gradient
+call optimizer.step() once
+```
+
+That one call means:
+
+- one increment of $t$;
+- one update of $m_t$ and $v_t$;
+- one bias correction using the new $t$;
+- one adaptive weight update;
+- one application of decoupled weight decay;
+- one advance of a learning-rate schedule counted in optimizer updates.
+
+Calling `optimizer.step()` after the first microbatch creates a different training procedure. The second gradient is evaluated at different weights, and the optimizer's moments have advanced twice.
+
+[Lab 3.15]({{< relref "posts/ml/labs/2026-11-30-lab-3-15-one-gpt-update" >}}) checks this distinction with unequal microbatches and then predicts one actual QKV weight before calling AdamW. The gradient comparison and the weight comparison test different parts of the pipeline.
+
+### Optimizer state is part of a training checkpoint
+
+Saving only the model weights is enough for inference, but not for an exact training resume. AdamW's trajectory also depends on:
+
+- every parameter's $m_t$ and $v_t$;
+- the step count used for bias correction;
+- parameter-group settings such as $\beta_1,\beta_2,\lambda,\epsilon$;
+- the current learning rate and scheduler position.
+
+If the moments are in FP32, one billion parameters require approximately 4 GB for $m$ and another 4 GB for $v$, before counting weights, gradients, activations, or any master-weight copies. AdamW's convenience comes with real optimizer-state memory.
+
+---
+
+## 8. What AdamW does not guarantee
+
+### It does not remove the need to choose a learning rate
+
+The adaptive direction is multiplied by $\eta_t$. A rate that is far too large or small can still damage training. AdamW changes how each coordinate uses that rate.
+
+### It does not make the latest gradient irrelevant
+
+Each new gradient enters both moments immediately. A sufficiently large or sustained reversal can change the direction. The worked example's $-0.5$ gradient was simply too small to cancel the surviving positive history.
+
+### It does not make weight decay equivalent to L2 regularization in Adam
+
+Adding an L2 gradient changes the moments. Decoupled decay does not. They may look similar in an SGD formula while behaving differently in an adaptive optimizer.
+
+### It does not replace gradient clipping
+
+Clipping changes the gradient that enters the optimizer. AdamW then updates its moments using whatever gradient it receives. A spike can survive in those moments after the batch is gone; the clipping note follows that interaction.
+
+### It does not guarantee better final quality than SGD
+
+AdamW is often a strong default for Transformer training, but optimizer behavior depends on the model, data, batch size, schedule, and regularization. Adaptivity is not a proof of better generalization.
+
+---
+
+## 9. Summary
+
+- Backpropagation supplies a gradient. AdamW decides how to combine it with previous gradients and the current weight.
+- The first moment $m_t$ averages signed gradients and remembers direction. The second raw moment $v_t$ averages squared gradients and remembers scale.
+- Bias correction divides by $1-\beta_1^t$ and $1-\beta_2^t$, removing the early shrinkage caused by zero-initialized moments.
+- The adaptive direction is $\hat m_t/(\sqrt{\hat v_t}+\epsilon)$. Consistent gradients support a clear direction; sign conflicts reduce the numerator while the squared-gradient memory remains.
+- AdamW applies decoupled decay $-\eta_t\lambda w_{t-1}$ separately from the adaptive gradient step. This differs from feeding L2 regularization into Adam's moments.
+- In the worked example, the second gradient is negative but the weight still decreases because the corrected first moment remains positive.
+- Gradient accumulation and optimizer stepping are separate events. A full-batch optimizer update advances the moments, step counter, decay, and schedule once.
+- Resuming training exactly requires optimizer and scheduler state, not just model weights.
+
+---
+
+## 10. Exercises — reasoning only
+
+1. Why does a negative current gradient not necessarily imply that AdamW will increase a weight on this update? Which stored quantity can dominate the sign?
+2. For a constant gradient of 3 with $\beta_1=0.9$, compute $m_1$ and $\hat m_1$. Explain why they differ even though only one real gradient has been observed.
+3. Why does $v_t$ remain large when gradients alternate between $+4$ and $-4$, while $m_t$ may approach zero? What happens to the adaptive direction?
+4. A projection matrix has shape $(768,3072)$. What are the shapes of its gradient, first-moment buffer, and second-moment buffer?
+5. In the worked example, verify that $g_2=-1$ makes $m_2=0$. Does the weight necessarily stay unchanged on that update? Why or why not?
+6. Set weight decay to zero in the worked example. Compute the second weight from $w_1=0.89$ and $a_2\approx0.27217$.
+7. Why is the first-step adaptive direction approximately $g_1/|g_1|$ rather than $g_1$ itself? Include the role of $\epsilon$.
+8. Two microbatches contain 32 and 96 target tokens. Their mean losses are 2 and 4. What weights should their losses receive if the intended batch loss is the mean per target?
+9. Why does calling `optimizer.step()` after every microbatch change more than the effective batch size? Name at least three pieces of state that advance differently.
+10. Why can adding $\lambda w$ to Adam's gradient produce different regularization from AdamW's explicit $-\eta\lambda w$ term?
+11. A checkpoint contains model weights but no optimizer moments or step counter. What can differ after training resumes, even if the next batch and learning rate are identical?
+12. If the learning rate is halved immediately before an update, which two terms in the AdamW weight change are halved immediately? Which stored moments are unchanged by that decision itself?
+
+---
+
+## 11. What comes next
+
+We used a constant $\eta=0.1$ to isolate the optimizer. Real training usually changes the learning rate over time: small steps during **warmup**, a peak rate, then a decay toward the end.
+
+The next note is [learning-rate schedules]({{< relref "posts/ml/2026-11-30-10-learning-rate-schedules.markdown" >}}). It starts at the instant before an update and asks a precise question: if we halve the rate now, which numbers change immediately, and which parts of AdamW's history remain untouched?
+
+**Reading:**
+
+- Kingma & Ba, [*Adam: A Method for Stochastic Optimization*](https://arxiv.org/abs/1412.6980) (ICLR 2015) — the first- and second-moment estimates, bias correction, and adaptive update.
+- Loshchilov & Hutter, [*Decoupled Weight Decay Regularization*](https://arxiv.org/abs/1711.05101) (ICLR 2019) — the distinction between L2 regularization in adaptive optimizers and decoupled weight decay.
