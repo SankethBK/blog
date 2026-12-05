@@ -2,7 +2,7 @@
   {
     "name": "lookup_initial",
     "step": 0,
-    "time": "2026-11-24 21:28:26",
+    "time": "2026-12-05 12:42:27",
     "metrics": {},
     "arrays": {
       "embedding.weight": [
@@ -33,14 +33,35 @@
   {
     "name": "lookup_trained",
     "step": 300,
-    "time": "2026-11-24 21:28:26",
+    "time": "2026-12-05 12:42:27",
     "metrics": {
+      "initial_test_accuracy": 0.11166666448116302,
+      "train_accuracy": 1.0,
       "test_accuracy": 1.0,
-      "uniform_accuracy": 0.40666666626930237
+      "query_only_train_accuracy": 0.10000000149011612,
+      "query_only_test_accuracy": 0.10000000149011612,
+      "uniform_ablation_test_accuracy": 0.41333332657814026,
+      "requested_attention_mass": 0.9986335039138794,
+      "requested_top_source_accuracy": 1.0
     },
     "arrays": {
       "train_loss": [
         300
+      ],
+      "query_train_loss": [
+        300
+      ],
+      "eval_steps": [
+        7
+      ],
+      "test_accuracy_trace": [
+        7
+      ],
+      "query_test_accuracy_trace": [
+        7
+      ],
+      "token_labels": [
+        33
       ],
       "embedding.weight": [
         33,
@@ -63,6 +84,56 @@
         16
       ],
       "readout.bias": [
+        10
+      ]
+    }
+  },
+  {
+    "name": "lookup_probes",
+    "step": 300,
+    "time": "2026-12-05 12:42:27",
+    "metrics": {},
+    "arrays": {
+      "scenario_names": [
+        5
+      ],
+      "scenario_tokens": [
+        5,
+        4
+      ],
+      "scenario_targets": [
+        5
+      ],
+      "scenario_predictions": [
+        5
+      ],
+      "scenario_weights": [
+        5,
+        4
+      ],
+      "query_key_scores": [
+        3,
+        30
+      ],
+      "requested_attention_mass": [
+        3600
+      ],
+      "duplicate_tokens": [
+        1,
+        4
+      ],
+      "duplicate_weights": [
+        1,
+        4
+      ],
+      "duplicate_probabilities": [
+        10
+      ],
+      "duplicate_scores": [
+        4
+      ],
+      "fixed_routing_logits": [
+        1,
         10
       ]
     }

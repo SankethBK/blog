@@ -5,7 +5,7 @@ causal attention head and building toward a small decoder and its inference loop
 
 | # | Notebook | Question | Post |
 |---|---|---|---|
-| 3.1 | [One head, content lookup](01_one_head_content_lookup.ipynb) | Can one head learn to retrieve a value from an earlier token? Compute one row by hand, train the head, and test it with prompt edits and uniform attention. | [Lab 3.1](../../../content/posts/ml/labs/2026-11-24-lab-3-1-one-head-content-lookup/index.md) |
+| 3.1 | [One head, content lookup](01_one_head_content_lookup.ipynb) | Can one head learn content-based retrieval? Compare against a query-only control and uniform mixing, inspect query–key geometry, test prompt edits, and probe an ambiguous duplicate key. | [Lab 3.1](../../../content/posts/ml/labs/2026-11-24-lab-3-1-one-head-content-lookup/index.md) |
 | 3.2 | [One-block character decoder](02_tiny_decoder.ipynb) | Can preceding characters improve next-character predictions over a count bigram? | [Lab 3.2](../../../content/posts/ml/labs/2026-11-24-lab-3-2-tiny-decoder/index.md) |
 | 3.3 | [Decode from one checkpoint](03_decoding_one_checkpoint.ipynb) | How do temperature and top-p change one prediction, and what happens when two continuations diverge? | [Lab 3.3](../../../content/posts/ml/labs/2026-11-24-lab-3-3-decoding/index.md) |
 | 3.4 | [When can a decoder reuse its past?](04_kv_cache.ipynb) | When do old positions stay valid? | [Lab 3.4](../../../content/posts/ml/labs/2026-11-24-lab-3-4-kv-cache/index.md) |
@@ -26,9 +26,11 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.19 | [SwiGLU](19_swiglu.ipynb) | Can a silent channel send a gradient? | [Lab 3.19](../../../content/posts/ml/labs/2026-11-30-lab-3-19-swiglu/index.md) |
 | 3.20 | [Assemble a decoder block](20_decoder_block.ipynb) | Where can a token edit travel? | [Lab 3.20](../../../content/posts/ml/labs/2026-11-30-lab-3-20-decoder-block/index.md) |
 
-The notebook has saved outputs. `figures/lab31/` contains the exported attention
-plot, and `checkpoints/lab31/` contains the initial and trained `.npz` snapshots
-and their JSON manifest. Lab 3.1 generates its lookup data from scratch. Lab 3.2 reuses the Tiny Shakespeare file from Lab 2.2 and downloads it on first use if needed. Its loss plot is in `figures/lab32/` and its trained weights, vocabulary, dimensions, and manifest are in `checkpoints/lab32/`.
+Lab 3.1 has saved outputs from sequential CPU execution. `figures/lab31/` contains
+the training comparison, query–key geometry, and prompt-intervention plots.
+`checkpoints/lab31/` contains initial and trained weights, control and evaluation
+traces, prompt probes, and their JSON manifest. It generates its lookup data from
+scratch. Lab 3.2 reuses the Tiny Shakespeare file from Lab 2.2 and downloads it on first use if needed. Its loss plot is in `figures/lab32/` and its trained weights, vocabulary, dimensions, and manifest are in `checkpoints/lab32/`.
 
 Lab 3.3 loads the saved Lab 3.2 weights. Its temperature plot is in `figures/lab33/`, and its measured distributions, sample counts, and fork are in `checkpoints/lab33/`.
 
