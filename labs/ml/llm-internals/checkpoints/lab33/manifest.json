@@ -2,10 +2,12 @@
   {
     "name": "decoding_trace",
     "step": null,
-    "time": "2026-11-24 21:36:17",
+    "time": "2026-12-06 19:20:02",
     "metrics": {
       "draws_per_temperature": 1000,
-      "fork_step": 1
+      "fork_step": 1,
+      "source_heads": 2,
+      "context_length": 32
     },
     "arrays": {
       "alphabet": [
@@ -22,6 +24,21 @@
         3,
         65
       ],
+      "sorted_indices": [
+        65
+      ],
+      "sorted_probabilities": [
+        65
+      ],
+      "cumulative": [
+        65
+      ],
+      "nucleus_80": [
+        65
+      ],
+      "nucleus_90": [
+        65
+      ],
       "branches": [
         2
       ],
@@ -31,6 +48,73 @@
       "after": [
         2,
         65
+      ],
+      "continuations": [
+        2
+      ]
+    }
+  },
+  {
+    "name": "cache_trace",
+    "step": null,
+    "time": "2026-12-06 19:20:02",
+    "metrics": {
+      "max_logit_error": 3.0994415283203125e-06,
+      "max_attention_error": 5.960464477539062e-07,
+      "slide_logit_error": 0.6953530311584473,
+      "slide_attention_error": 0.9068920612335205,
+      "full_qkv_positions": 525,
+      "cached_qkv_positions": 32,
+      "full_scores_per_head": 11435,
+      "cached_scores_per_head": 531,
+      "cache_bytes": 12288
+    },
+    "arrays": {
+      "context_lengths": [
+        29
+      ],
+      "logit_errors": [
+        29
+      ],
+      "attention_errors": [
+        29
+      ],
+      "timings": [
+        2,
+        30
+      ],
+      "median_times": [
+        2
+      ],
+      "cache_lengths": [
+        32
+      ],
+      "bytes_by_length": [
+        32
+      ],
+      "k_cache_shape": [
+        4
+      ],
+      "v_cache_shape": [
+        4
+      ],
+      "generation_outputs": [
+        2,
+        2
+      ],
+      "naive_slide_logits": [
+        65
+      ],
+      "rebuilt_slide_logits": [
+        65
+      ],
+      "naive_slide_weights": [
+        2,
+        32
+      ],
+      "rebuilt_slide_weights": [
+        2,
+        32
       ]
     }
   }
