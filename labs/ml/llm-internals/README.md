@@ -6,11 +6,10 @@ causal attention head and building toward a small decoder and its inference loop
 | # | Notebook | Question | Post |
 |---|---|---|---|
 | 3.1 | [One head, content lookup](01_one_head_content_lookup.ipynb) | Can one head learn content-based retrieval? Compare against a query-only control and uniform mixing, inspect query–key geometry, test prompt edits, and probe an ambiguous duplicate key. | [Lab 3.1](../../../content/posts/ml/labs/2026-11-24-lab-3-1-one-head-content-lookup/index.md) |
-| 3.2 | [One-block character decoder](02_tiny_decoder.ipynb) | Can preceding characters improve next-character predictions over a count bigram? | [Lab 3.2](../../../content/posts/ml/labs/2026-11-24-lab-3-2-tiny-decoder/index.md) |
+| 3.2 | [One-block decoder with two heads](02_tiny_decoder.ipynb) | Can attention beat a count bigram, and do two heads learn different routing preferences? Compare identical initial parameters and training batches, verify packed attention against a loop, inspect lag profiles, and remove each head. | [Lab 3.2](../../../content/posts/ml/labs/2026-11-24-lab-3-2-tiny-decoder/index.md) |
 | 3.3 | [Decode from one checkpoint](03_decoding_one_checkpoint.ipynb) | How do temperature and top-p change one prediction, and what happens when two continuations diverge? | [Lab 3.3](../../../content/posts/ml/labs/2026-11-24-lab-3-3-decoding/index.md) |
 | 3.4 | [When can a decoder reuse its past?](04_kv_cache.ipynb) | When do old positions stay valid? | [Lab 3.4](../../../content/posts/ml/labs/2026-11-24-lab-3-4-kv-cache/index.md) |
 | 3.5 | [How does text become GPT-2 token IDs?](05_byte_pair_encoding.ipynb) | How do learned byte merges change IDs? | [Lab 3.5](../../../content/posts/ml/labs/2026-11-24-lab-3-5-byte-pair-encoding/index.md) |
-| 3.6 | [Can two attention heads fit in one projection?](06_multi_head_attention.ipynb) | Does packing heads preserve their outputs? | [Lab 3.6](../../../content/posts/ml/labs/2026-11-24-lab-3-6-multi-head-attention/index.md) |
 | 3.7 | [Where do the parameters in GPT-2 go?](07_miniature_gpt.ipynb) | Where do the parameters and residual updates go? | [Lab 3.7](../../../content/posts/ml/labs/2026-11-24-lab-3-7-miniature-gpt/index.md) |
 | 3.8 | [Can our decoder reproduce GPT-2 small?](08_gpt2_checkpoint.ipynb) | Do all 12 blocks and the logits agree? | [Lab 3.8](../../../content/posts/ml/labs/2026-11-24-lab-3-8-gpt2-checkpoint/index.md) |
 | 3.9 | [What does one training update do?](09_dense_training.ipynb) | Can a dense model generalize beyond one batch? | [Lab 3.9](../../../content/posts/ml/labs/2026-11-24-lab-3-9-dense-training/index.md) |
@@ -30,11 +29,11 @@ Lab 3.1 has saved outputs from sequential CPU execution. `figures/lab31/` contai
 the training comparison, query–key geometry, and prompt-intervention plots.
 `checkpoints/lab31/` contains initial and trained weights, control and evaluation
 traces, prompt probes, and their JSON manifest. It generates its lookup data from
-scratch. Lab 3.2 reuses the Tiny Shakespeare file from Lab 2.2 and downloads it on first use if needed. Its loss plot is in `figures/lab32/` and its trained weights, vocabulary, dimensions, and manifest are in `checkpoints/lab32/`.
+scratch. Lab 3.2 reuses the Tiny Shakespeare file from Lab 2.2 and downloads it on first use if needed. It compares one-head and two-head decoders with identical initial parameters and training windows against a smoothed count bigram. `figures/lab32/` contains the paired training traces, prompt attention maps, aggregate lag profiles, and head-lesion results. `checkpoints/lab32/` contains the shared initial state, both trained models, all measured traces and probes, and the JSON manifest. The original `tiny_decoder.npz` remains the one-head checkpoint used by Labs 3.3 and 3.4; `two_head_decoder.npz` stores the comparison model. The former standalone multi-head lab is merged into Lab 3.2, and its old post URL aliases to the combined lab.
 
 Lab 3.3 loads the saved Lab 3.2 weights. Its temperature plot is in `figures/lab33/`, and its measured distributions, sample counts, and fork are in `checkpoints/lab33/`.
 
-Labs 3.4–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`. Lab 3.4 uses the 3.2 weights. Labs 3.5 and 3.8 use the public GPT-2 tokenizer. Lab 3.8 also downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and the PyTorch implementation run side by side on CPU.
+Labs 3.4–3.5 and 3.7–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`. Lab 3.4 uses the 3.2 weights. Labs 3.5 and 3.8 use the public GPT-2 tokenizer. Lab 3.8 also downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and the PyTorch implementation run side by side on CPU.
 
 Lab 3.9 trains the small Shakespeare base. Labs 3.10 and 3.11 compare full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.9 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, and artifact helpers.
 
@@ -72,7 +71,7 @@ For Lab 3.2, run:
 ```bash
 python scripts/nb2post.py labs/ml/llm-internals/02_tiny_decoder.ipynb \
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-2-tiny-decoder \
-    --title "Lab 3.2 — From one attention head to a tiny decoder" \
+    --title "Lab 3.2: What Does a Second Attention Head Add to a Tiny Decoder?" \
     --date 2026-11-24 --tags ml,lab,attention,transformer,llm
 ```
 

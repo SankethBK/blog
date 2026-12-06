@@ -1,12 +1,9 @@
 [
   {
-    "name": "tiny_decoder",
-    "step": 600,
-    "time": "2026-11-24 21:31:50",
-    "metrics": {
-      "bigram_nats": 2.4807395935058594,
-      "decoder_nats": 2.1739392280578613
-    },
+    "name": "decoder_initial",
+    "step": 0,
+    "time": "2026-12-06 19:02:38",
+    "metrics": {},
     "arrays": {
       "alphabet": [
         65
@@ -73,6 +70,257 @@
       ],
       "readout.1.bias": [
         65
+      ]
+    }
+  },
+  {
+    "name": "tiny_decoder",
+    "step": 600,
+    "time": "2026-12-06 19:02:38",
+    "metrics": {
+      "bigram_nats": 2.4807395935058594,
+      "decoder_nats": 2.1739392280578613
+    },
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "context_length": [],
+      "width": [],
+      "heads": [],
+      "token.weight": [
+        65,
+        48
+      ],
+      "position.weight": [
+        32,
+        48
+      ],
+      "norm1.weight": [
+        48
+      ],
+      "norm1.bias": [
+        48
+      ],
+      "qkv.weight": [
+        144,
+        48
+      ],
+      "qkv.bias": [
+        144
+      ],
+      "attn_out.weight": [
+        48,
+        48
+      ],
+      "attn_out.bias": [
+        48
+      ],
+      "norm2.weight": [
+        48
+      ],
+      "norm2.bias": [
+        48
+      ],
+      "ff.0.weight": [
+        96,
+        48
+      ],
+      "ff.0.bias": [
+        96
+      ],
+      "ff.2.weight": [
+        48,
+        96
+      ],
+      "ff.2.bias": [
+        48
+      ],
+      "readout.0.weight": [
+        48
+      ],
+      "readout.0.bias": [
+        48
+      ],
+      "readout.1.weight": [
+        65,
+        48
+      ],
+      "readout.1.bias": [
+        65
+      ]
+    }
+  },
+  {
+    "name": "two_head_decoder",
+    "step": 600,
+    "time": "2026-12-06 19:02:38",
+    "metrics": {
+      "bigram_nats": 2.4807395935058594,
+      "decoder_nats": 2.129030704498291,
+      "one_head_nats": 2.1739392280578613,
+      "training_seconds": 5.007925042009447
+    },
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "context_length": [],
+      "width": [],
+      "heads": [],
+      "token.weight": [
+        65,
+        48
+      ],
+      "position.weight": [
+        32,
+        48
+      ],
+      "norm1.weight": [
+        48
+      ],
+      "norm1.bias": [
+        48
+      ],
+      "qkv.weight": [
+        144,
+        48
+      ],
+      "qkv.bias": [
+        144
+      ],
+      "attn_out.weight": [
+        48,
+        48
+      ],
+      "attn_out.bias": [
+        48
+      ],
+      "norm2.weight": [
+        48
+      ],
+      "norm2.bias": [
+        48
+      ],
+      "ff.0.weight": [
+        96,
+        48
+      ],
+      "ff.0.bias": [
+        96
+      ],
+      "ff.2.weight": [
+        48,
+        96
+      ],
+      "ff.2.bias": [
+        48
+      ],
+      "readout.0.weight": [
+        48
+      ],
+      "readout.0.bias": [
+        48
+      ],
+      "readout.1.weight": [
+        65,
+        48
+      ],
+      "readout.1.bias": [
+        65
+      ]
+    }
+  },
+  {
+    "name": "training_trace",
+    "step": 600,
+    "time": "2026-12-06 19:02:38",
+    "metrics": {
+      "bigram_nats": 2.4807395935058594,
+      "one_head_nats": 2.1739392280578613,
+      "two_head_nats": 2.129030704498291
+    },
+    "arrays": {
+      "eval_steps": [
+        13
+      ],
+      "one_head_loss": [
+        13
+      ],
+      "two_head_loss": [
+        13
+      ],
+      "routing_mass": [
+        13,
+        2,
+        6
+      ],
+      "routing_entropy": [
+        13,
+        2
+      ],
+      "routing_tv": [
+        13
+      ],
+      "lag_labels": [
+        6
+      ],
+      "batch_starts": [
+        600,
+        48
+      ]
+    }
+  },
+  {
+    "name": "head_probes",
+    "step": 600,
+    "time": "2026-12-06 19:02:38",
+    "metrics": {},
+    "arrays": {
+      "prompt_tokens": [
+        1,
+        6
+      ],
+      "prompt_labels": [
+        6
+      ],
+      "prompt_attention": [
+        2,
+        6,
+        6
+      ],
+      "prompt_names": [
+        2
+      ],
+      "prompt_probabilities": [
+        2,
+        3,
+        65
+      ],
+      "initial_mass": [
+        2,
+        6
+      ],
+      "final_mass": [
+        2,
+        6
+      ],
+      "initial_entropy": [
+        2
+      ],
+      "final_entropy": [
+        2
+      ],
+      "initial_map_tv": [],
+      "final_map_tv": [],
+      "lesion_names": [
+        4
+      ],
+      "lesion_losses": [
+        4
+      ],
+      "head_1_feature_delta": [
+        48
       ]
     }
   }
