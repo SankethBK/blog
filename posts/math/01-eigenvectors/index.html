@@ -1,16 +1,16 @@
-<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>Eigenvectors — which directions does a matrix preserve? | Sanketh's Blog</title><meta name=keywords content="linear-algebra,eigenvectors"><meta name=description content="Suppose a two-neuron linear layer takes an input 
-$v$
+<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>Eigenvectors — which directions does a matrix preserve? | Sanketh's Blog</title><meta name=keywords content="linear-algebra,eigenvectors"><meta name=description content="A two-neuron linear layer takes a vector 
+$x$
 
  and returns 
-$Av$
+$Ax$
 
-. You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to every input?"><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/math/01-eigenvectors/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.71374dc107ffadcf6c5e8866a8a9b5e91fd6b55ec4723d58ad2c0124cadba35e.css integrity="sha256-cTdNwQf/rc9sXohmqKm16R/WtV7Ecj1YrSwBJMrbo14=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/math/01-eigenvectors/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29,30,32);--entry:rgb(46,46,51);--primary:rgb(218,218,219);--secondary:rgb(155,156,157);--tertiary:rgb(65,66,68);--content:rgb(196,196,197);--code-block-bg:rgb(46,46,51);--code-bg:rgb(55,56,62);--border:rgb(51,51,51)}.list{background:var(--theme)}.list:not(.dark)::-webkit-scrollbar-track{background:0 0}.list:not(.dark)::-webkit-scrollbar-thumb{border-color:var(--theme)}}</style></noscript><meta property="og:url" content="https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="Eigenvectors — which directions does a matrix preserve?"><meta property="og:description" content="Suppose a two-neuron linear layer takes an input $v$ and returns $Av$ . You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to every input?"><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-24T00:00:00+00:00"><meta property="article:modified_time" content="2026-11-24T00:00:00+00:00"><meta property="article:tag" content="Linear-Algebra"><meta property="article:tag" content="Eigenvectors"><meta name=twitter:card content="summary"><meta name=twitter:title content="Eigenvectors — which directions does a matrix preserve?"><meta name=twitter:description content="Suppose a two-neuron linear layer takes an input 
-$v$
+. Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?"><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/math/01-eigenvectors/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.71374dc107ffadcf6c5e8866a8a9b5e91fd6b55ec4723d58ad2c0124cadba35e.css integrity="sha256-cTdNwQf/rc9sXohmqKm16R/WtV7Ecj1YrSwBJMrbo14=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/math/01-eigenvectors/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29,30,32);--entry:rgb(46,46,51);--primary:rgb(218,218,219);--secondary:rgb(155,156,157);--tertiary:rgb(65,66,68);--content:rgb(196,196,197);--code-block-bg:rgb(46,46,51);--code-bg:rgb(55,56,62);--border:rgb(51,51,51)}.list{background:var(--theme)}.list:not(.dark)::-webkit-scrollbar-track{background:0 0}.list:not(.dark)::-webkit-scrollbar-thumb{border-color:var(--theme)}}</style></noscript><meta property="og:url" content="https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="Eigenvectors — which directions does a matrix preserve?"><meta property="og:description" content="A two-neuron linear layer takes a vector $x$ and returns $Ax$ . Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?"><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-24T00:00:00+00:00"><meta property="article:modified_time" content="2026-11-24T00:00:00+00:00"><meta property="article:tag" content="Linear-Algebra"><meta property="article:tag" content="Eigenvectors"><meta name=twitter:card content="summary"><meta name=twitter:title content="Eigenvectors — which directions does a matrix preserve?"><meta name=twitter:description content="A two-neuron linear layer takes a vector 
+$x$
 
  and returns 
-$Av$
+$Ax$
 
-. You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to every input?"><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"Math from first principles","item":"https://sankethbk.github.io/blog/posts/math/"},{"@type":"ListItem","position":3,"name":"Eigenvectors — which directions does a matrix preserve?","item":"https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"Eigenvectors — which directions does a matrix preserve?","name":"Eigenvectors — which directions does a matrix preserve?","description":"Suppose a two-neuron linear layer takes an input $v$ and returns $Av$ . You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to every input?\n","keywords":["linear-algebra","eigenvectors"],"articleBody":"Suppose a two-neuron linear layer takes an input $v$ and returns $Av$ . You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to every input?\nTry the axes, then the diagonals Take this matrix and treat inputs as column vectors.\n$$ A=\\begin{bmatrix}10\u00268\\\\8\u002610\\end{bmatrix}. $$ An input pointing right, $(1,0)$ , becomes $(10,8)$ . The input axis has tilted. Try stepping along both input coordinates equally. Multiplying $(1,1)$ gives $(18,18)$ . Try increasing the first coordinate while decreasing the second. Multiplying $(1,-1)$ gives $(2,-2)$ . Each diagonal maps back onto its own line.\nAn eigenvector is any nonzero vector $v$ satisfying $Av=\\lambda v$ . Its eigenvalue $\\lambda$ is the multiplier. A negative multiplier reverses the arrow. A zero multiplier sends it to the origin. Scaling the starting vector leaves its eigenvalue unchanged, which is why we can choose convenient unit-length representatives.\nFind those directions without guessing Rearrange to $(A-\\lambda I)v=0$ . An invertible matrix would force $v=0$ , so we look for values that make $A-\\lambda I$ singular. For this two-by-two matrix its determinant is\n$$ (10-\\lambda)^2-8^2=0. $$ This gives $\\lambda=18$ or $2$ . Substitute 18 into the first row of the equation and you get $-8v_1+8v_2=0$ , hence $v_1=v_2$ . Substituting 2 gives $8v_1+8v_2=0$ , hence $v_1=-v_2$ . Dividing each direction by its length gives\n$$ q_1=\\tfrac{1}{\\sqrt 2}(1,1)^\\top,\\qquad q_2=\\tfrac{1}{\\sqrt 2}(1,-1)^\\top. $$ Their dot product is zero and each has length one. Such a basis is orthonormal. For any input $x$ , the dot product $q_i^\\top x$ measures its signed coordinate along $q_i$ .\nRebuild the action on an ordinary input For $x=(2,0)^\\top$ , both coordinates in the new basis are $\\sqrt 2$ . Stretch one by 18 and the other by 2. Converting back gives $18(1,1)^\\top+2(1,-1)^\\top=(20,16)^\\top$ . Check that against direct multiplication.\nPut the unit vectors in the columns of $Q$ and the multipliers on the diagonal of $\\Lambda$ . The calculation you just did is the eigendecomposition\n$$ Ax=Q\\Lambda Q^\\top x. $$ Reading right to left, $Q^\\top$ finds coordinates, $\\Lambda$ scales them, and $Q$ rebuilds the output. Real symmetric matrices such as this one always have an orthonormal eigenbasis. A general square matrix may lack one. For example, a 90-degree rotation has no real eigenvector because it turns every nonzero arrow off its original line.\nWhy this comes up in ML Suppose $X$ holds observations in its rows. Then $A=X^\\top X$ is square and symmetric even when $X$ is rectangular. Also $v^\\top A v=\\|Xv\\|^2\\geq0$ . For a unit eigenvector this quantity is exactly its eigenvalue. This explains why the eigenvalues of this particular kind of matrix are nonnegative and why a large one identifies a direction along which $X$ has a large effect.\nTry before continuing. For input $(1,0)^\\top$ , predict which diagonal contributes more to the output. If both eigenvalues were 2, what would happen to every input direction? Continue to SVD\n","wordCount":"486","inLanguage":"en","datePublished":"2026-11-24T00:00:00Z","dateModified":"2026-11-24T00:00:00Z","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
+. Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?"><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"Math from first principles","item":"https://sankethbk.github.io/blog/posts/math/"},{"@type":"ListItem","position":3,"name":"Eigenvectors — which directions does a matrix preserve?","item":"https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"Eigenvectors — which directions does a matrix preserve?","name":"Eigenvectors — which directions does a matrix preserve?","description":"A two-neuron linear layer takes a vector $x$ and returns $Ax$ . Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?\n","keywords":["linear-algebra","eigenvectors"],"articleBody":"A two-neuron linear layer takes a vector $x$ and returns $Ax$ . Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?\nA useful place to begin is with the special inputs whose direction survives the transformation. The matrix may stretch, shrink, or reverse them, but it does not turn them onto a different line. Those directions will give us coordinates in which the matrix becomes simple.\n1. Try the axes, then try different directions Use column vectors and the symmetric matrix\n$$ A=\\begin{bmatrix}10\u00268\\\\8\u002610\\end{bmatrix}. $$ The horizontal axis does not survive:\n$$ A\\begin{bmatrix}1\\\\0\\end{bmatrix} =\\begin{bmatrix}10\\\\8\\end{bmatrix}. $$ The output tilts upward, so $(1,0)^\\top$ is not one of the special directions. Try the two diagonals instead:\n$$ A\\begin{bmatrix}1\\\\1\\end{bmatrix} =\\begin{bmatrix}18\\\\18\\end{bmatrix} =18\\begin{bmatrix}1\\\\1\\end{bmatrix}, $$ and\n$$ A\\begin{bmatrix}1\\\\-1\\end{bmatrix} =\\begin{bmatrix}2\\\\-2\\end{bmatrix} =2\\begin{bmatrix}1\\\\-1\\end{bmatrix}. $$ The first diagonal is stretched by 18. The second is stretched by 2. Neither is rotated away from its original line.\nAn eigenvector of $A$ is a nonzero vector $v$ satisfying\n$$Av=\\lambda v.$$ The scalar $\\lambda$ is its eigenvalue. The sign and magnitude matter:\n$\\lambda\u003e1$ stretches the vector; $0\u003c\\lambda\u003c1$ shrinks it; $\\lambda\u003c0$ reverses its direction and scales its length; $\\lambda=0$ sends the vector to the origin, so the vector belongs to the matrix’s null space. The zero vector is excluded from the definition because $A0=\\lambda0$ holds for every $\\lambda$ and identifies no direction. By contrast, if $v$ is an eigenvector, any nonzero scalar multiple $cv$ is also an eigenvector with the same eigenvalue:\n$$A(cv)=cAv=c\\lambda v=\\lambda(cv).$$ We can therefore choose a unit-length representative without changing the direction or eigenvalue. Multiplying a chosen eigenvector by $-1$ is equally valid; eigenvector signs returned by software are conventions, not new mathematical answers.\n2. Find the eigenpairs without guessing Rewrite the defining equation as\n$$(A-\\lambda I)v=0.$$ We need a nonzero solution. If $A-\\lambda I$ were invertible, multiplying by its inverse would force $v=0$ . Thus $\\lambda$ can be an eigenvalue only when $A-\\lambda I$ is singular, which for a square matrix is equivalent to\n$$\\det(A-\\lambda I)=0.$$ For our matrix,\n$$ \\det\\begin{bmatrix}10-\\lambda\u00268\\\\8\u002610-\\lambda\\end{bmatrix} =(10-\\lambda)^2-64 =\\lambda^2-20\\lambda+36 =(\\lambda-18)(\\lambda-2). $$ The eigenvalues are 18 and 2. To find the direction for $\\lambda=18$ , solve\n$$ (A-18I)v =\\begin{bmatrix}-8\u00268\\\\8\u0026-8\\end{bmatrix} \\begin{bmatrix}v_1\\\\v_2\\end{bmatrix}=0. $$ The first row gives $-8v_1+8v_2=0$ , so $v_1=v_2$ . For $\\lambda=2$ , the corresponding equation gives $v_1=-v_2$ . Choose unit vectors:\n$$ q_1=\\frac1{\\sqrt2}\\begin{bmatrix}1\\\\1\\end{bmatrix}, \\qquad q_2=\\frac1{\\sqrt2}\\begin{bmatrix}1\\\\-1\\end{bmatrix}. $$ They satisfy\n$$q_1^\\top q_1=q_2^\\top q_2=1,\\qquad q_1^\\top q_2=0,$$ so they form an orthonormal basis. The determinant equation is called the characteristic polynomial. It is an excellent way to understand a two-by-two example; numerical eigensolvers for large matrices use more stable iterative and factorization-based methods rather than expanding a giant polynomial by hand.\n3. Rebuild an ordinary input in eigenvector coordinates Take an input that is not an eigenvector:\n$$x=\\begin{bmatrix}2\\\\0\\end{bmatrix}.$$ Because $Q=[q_1\\;q_2]$ has orthonormal columns, $Q^\\top Q=I$ and $Q^{-1}=Q^\\top$ . The eigenvector coordinates of $x$ are therefore\n$$ Q^\\top x =\\begin{bmatrix}q_1^\\top x\\\\q_2^\\top x\\end{bmatrix} =\\begin{bmatrix}\\sqrt2\\\\\\sqrt2\\end{bmatrix}. $$ Each coordinate is a dot product: it measures the signed amount of $x$ along that eigenvector. Applying $A$ scales the two coordinates differently:\n$$ \\Lambda Q^\\top x =\\begin{bmatrix}18\u00260\\\\0\u00262\\end{bmatrix} \\begin{bmatrix}\\sqrt2\\\\\\sqrt2\\end{bmatrix} =\\begin{bmatrix}18\\sqrt2\\\\2\\sqrt2\\end{bmatrix}. $$ Convert back to the standard basis:\n$$ Q\\Lambda Q^\\top x =18\\sqrt2\\,q_1+2\\sqrt2\\,q_2 =18\\begin{bmatrix}1\\\\1\\end{bmatrix} +2\\begin{bmatrix}1\\\\-1\\end{bmatrix} =\\begin{bmatrix}20\\\\16\\end{bmatrix}. $$ Direct multiplication gives the same result. The calculation is captured by the eigendecomposition\n$$A=Q\\Lambda Q^\\top.$$ standard coordinates eigenvector coordinates x ───── Qᵀ ────→ [amount along q₁, amount along q₂] │ Λ: multiply by 18 and 2 ▼ scaled coordinates │ Ax ←──── Q ───────────┘ Read the factorization from right to left when applying it to a vector: $Q^\\top$ measures coordinates, $\\Lambda$ scales them, and $Q$ reconstructs the output. This is why diagonalization is useful. The coupled two-by-two multiplication becomes two independent scalar multiplications.\n4. Why repeated multiplication becomes simple The same factorization explains matrix powers. Since $Q^\\top Q=I$ ,\n$$A^2=(Q\\Lambda Q^\\top)(Q\\Lambda Q^\\top)=Q\\Lambda^2Q^\\top,$$ and more generally\n$$A^k=Q\\Lambda^kQ^\\top=Q \\begin{bmatrix}18^k\u00260\\\\0\u00262^k\\end{bmatrix}Q^\\top.$$ No new directions appear as the power increases. Only the two multipliers change.\nWrite an arbitrary input as $x=aq_1+bq_2$ . Then\n$$A^kx=18^k a\\,q_1+2^k b\\,q_2.$$ If $a\\ne0$ , the $q_1$ component eventually dominates because $18^k$ grows faster than $2^k$ . If $a=0$ , the input lies entirely along $q_2$ and there is no $q_1$ component to take over. That qualification matters: an eigenvalue ratio describes the components, not a promise that every single input behaves identically.\nThis pattern appears when a linear map is applied repeatedly in a dynamical system, an unrolled linear recurrence, or an iterative algorithm. Eigenvalues greater than one in magnitude grow under repetition, eigenvalues smaller than one decay, and negative values introduce sign alternation. Nonlinear networks are not summarized this way globally, but linearizations and particular linear subproblems still use the same mathematics.\n5. What is special about symmetric matrices? Our clean orthonormal basis is not guaranteed for every square matrix.\nA real 90-degree rotation,\n$$R=\\begin{bmatrix}0\u0026-1\\\\1\u00260\\end{bmatrix},$$ moves every nonzero real vector off its original line. It has no real eigenvector; its eigenvalues are the complex numbers $i$ and $-i$ .\nA shear can fail differently:\n$$S=\\begin{bmatrix}1\u00261\\\\0\u00261\\end{bmatrix}.$$ Its only eigenvalue is $\\lambda=1$ , but solving $(S-I)v=0$ forces $v_2=0$ . Every eigenvector lies on the line spanned by $(1,0)^\\top$ . There are not two independent eigenvectors to form a basis for the plane, so this matrix is not diagonalizable, even over the real numbers.\nReal symmetric matrices are the important well-behaved case used here. The spectral theorem says that every real symmetric $n\\times n$ matrix has real eigenvalues and an orthonormal basis of $n$ real eigenvectors. Thus\n$$A=Q\\Lambda Q^\\top$$ is available for the whole matrix, not merely for our example.\nRepeated eigenvalues still deserve care. If an eigenvalue has a two-dimensional eigenspace, any orthonormal basis of that eigenspace works. The eigenbasis need not be unique. What remains fixed is the eigenspace and the multiplier, not a preferred pair of arrows chosen by software.\n6. From eigenvalues to variance and singular values Suppose $X$ is a rectangular data or weight matrix. The Gram matrix $A=X^\\top X$ is square and symmetric. It also satisfies\n$$v^\\top Av=v^\\top X^\\top Xv=(Xv)^\\top(Xv)=\\|Xv\\|^2\\ge0.$$ If $v=q_i$ is a unit eigenvector, the same quantity is\n$$q_i^\\top Aq_i=q_i^\\top(\\lambda_iq_i)=\\lambda_i.$$ Thus every eigenvalue of $X^\\top X$ is nonnegative. Its value is the squared output length along that unit input direction. Such a matrix is called positive semidefinite; if zero is an eigenvalue, some nonzero input direction is mapped to zero.\nFor any unit vector $v=\\sum_i a_iq_i$ , orthonormality gives $\\sum_i a_i^2=1$ and\n$$v^\\top Av=\\sum_i\\lambda_i a_i^2.$$ This Rayleigh quotient is a weighted average of the eigenvalues. It is maximized by putting all the weight on a largest-eigenvalue direction and minimized by putting it on a smallest-eigenvalue direction.\nThat observation is the bridge to the next two notes. For a general rectangular $X$ , the largest direction of $X^\\top X$ gives the first right singular vector, and $\\sqrt{\\lambda_i}$ gives a singular value. If the rows of $X$ are centered observations, then $X^\\top X/(n-1)$ is the sample covariance matrix, and the same largest direction becomes the first principal component.\n7. Summary and boundary conditions An eigenvector keeps its line under a square linear map; its eigenvalue is the signed scale factor. Eigenvalues make $A-\\lambda I$ singular. The corresponding nonzero solutions of $(A-\\lambda I)v=0$ form eigenspaces. For a real symmetric matrix, an orthonormal eigenbasis turns $A$ into $Q\\Lambda Q^\\top$ : measure, scale, reconstruct. Matrix powers scale eigenvector coordinates by $\\lambda_i^k$ , which explains growth, decay, and eventual directional dominance. General matrices can have complex eigenvalues or too few independent eigenvectors. The orthonormal eigendecomposition used here is guaranteed for real symmetric matrices, not for every matrix. For $X^\\top X$ , eigenvalues are nonnegative squared output lengths. Centering and dividing by $n-1$ turn this Gram matrix into the covariance matrix used by PCA. Reasoning exercises:\nFor $B=\\operatorname{diag}(3,-2)$ , describe what happens to the two coordinate axes and to $(1,1)^\\top$ after one and after five applications of $B$ . Why does a zero eigenvalue imply that a square matrix is not invertible? Which nonzero vector witnesses the failure? If a real symmetric two-by-two matrix has eigenvalue 2 in every direction, what must its eigendecomposition and the matrix itself be? Let $v=(q_1+q_2)/\\sqrt2$ for our matrix $A$ . Compute $v^\\top Av$ without multiplying $Av$ directly. Why can a rectangular matrix $X$ have singular vectors but not eigenvectors in the usual $Xv=\\lambda v$ sense? Reading: Gilbert Strang’s linear-algebra resources cover eigenvalues, diagonalization, symmetric matrices, and positive-definite matrices with proofs and further examples.\nContinue to SVD: how much does a rectangular matrix stretch each direction?\n","wordCount":"1412","inLanguage":"en","datePublished":"2026-11-24T00:00:00Z","dateModified":"2026-11-24T00:00:00Z","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/math/01-eigenvectors/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
 <svg id="moon" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 <svg id="sun" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button></div></div><ul id=menu></ul></nav></header><main class=main><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js onload='renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1}],throwOnError:!1})'></script><script type=module>
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
@@ -23,89 +23,208 @@ $Av$
     host.replaceWith(pre);
   });
   mermaid.run({ querySelector: '.mermaid' });
-</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">Eigenvectors — which directions does a matrix preserve?</h1><div class=post-meta><span title='2026-11-24 00:00:00 +0000 UTC'>November 24, 2026</span>&nbsp;·&nbsp;3 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/math/01-eigenvectors/index.md rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#try-the-axes-then-the-diagonals aria-label="Try the axes, then the diagonals">Try the axes, then the diagonals</a></li><li><a href=#find-those-directions-without-guessing aria-label="Find those directions without guessing">Find those directions without guessing</a></li><li><a href=#rebuild-the-action-on-an-ordinary-input aria-label="Rebuild the action on an ordinary input">Rebuild the action on an ordinary input</a></li><li><a href=#why-this-comes-up-in-ml aria-label="Why this comes up in ML">Why this comes up in ML</a></li></ul></div></details></div><div class=post-content><p>Suppose a two-neuron linear layer takes an input
-$v$
-and returns
-$Av$
-. You already know how to compute the output for one input. Can you find two inputs whose behavior tells you what happens to <em>every</em> input?</p><h2 id=try-the-axes-then-the-diagonals>Try the axes, then the diagonals<a hidden class=anchor aria-hidden=true href=#try-the-axes-then-the-diagonals>#</a></h2><p>Take this matrix and treat inputs as column vectors.</p>$$
-A=\begin{bmatrix}10&8\\8&10\end{bmatrix}.
-$$<p>An input pointing right,
-$(1,0)$
-, becomes
-$(10,8)$
-. The input axis has tilted. Try stepping along both input coordinates equally. Multiplying
-$(1,1)$
-gives
-$(18,18)$
-. Try increasing the first coordinate while decreasing the second. Multiplying
-$(1,-1)$
-gives
-$(2,-2)$
-. Each diagonal maps back onto its own line.</p><p>An <strong>eigenvector</strong> is any nonzero vector
-$v$
-satisfying
-$Av=\lambda v$
-. Its <strong>eigenvalue</strong>
-$\lambda$
-is the multiplier. A negative multiplier reverses the arrow. A zero multiplier sends it to the origin. Scaling the starting vector leaves its eigenvalue unchanged, which is why we can choose convenient unit-length representatives.</p><h2 id=find-those-directions-without-guessing>Find those directions without guessing<a hidden class=anchor aria-hidden=true href=#find-those-directions-without-guessing>#</a></h2><p>Rearrange to
-$(A-\lambda I)v=0$
-. An invertible matrix would force
-$v=0$
-, so we look for values that make
-$A-\lambda I$
-singular. For this two-by-two matrix its determinant is</p>$$
-(10-\lambda)^2-8^2=0.
-$$<p>This gives
-$\lambda=18$
-or
-$2$
-. Substitute 18 into the first row of the equation and you get
-$-8v_1+8v_2=0$
-, hence
-$v_1=v_2$
-. Substituting 2 gives
-$8v_1+8v_2=0$
-, hence
-$v_1=-v_2$
-. Dividing each direction by its length gives</p>$$
-q_1=\tfrac{1}{\sqrt 2}(1,1)^\top,\qquad q_2=\tfrac{1}{\sqrt 2}(1,-1)^\top.
-$$<p>Their dot product is zero and each has length one. Such a basis is <strong>orthonormal</strong>. For any input
+</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">Eigenvectors — which directions does a matrix preserve?</h1><div class=post-meta><span title='2026-11-24 00:00:00 +0000 UTC'>November 24, 2026</span>&nbsp;·&nbsp;7 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/math/01-eigenvectors/index.md rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#1-try-the-axes-then-try-different-directions aria-label="1. Try the axes, then try different directions">1. Try the axes, then try different directions</a></li><li><a href=#2-find-the-eigenpairs-without-guessing aria-label="2. Find the eigenpairs without guessing">2. Find the eigenpairs without guessing</a></li><li><a href=#3-rebuild-an-ordinary-input-in-eigenvector-coordinates aria-label="3. Rebuild an ordinary input in eigenvector coordinates">3. Rebuild an ordinary input in eigenvector coordinates</a></li><li><a href=#4-why-repeated-multiplication-becomes-simple aria-label="4. Why repeated multiplication becomes simple">4. Why repeated multiplication becomes simple</a></li><li><a href=#5-what-is-special-about-symmetric-matrices aria-label="5. What is special about symmetric matrices?">5. What is special about symmetric matrices?</a></li><li><a href=#6-from-eigenvalues-to-variance-and-singular-values aria-label="6. From eigenvalues to variance and singular values">6. From eigenvalues to variance and singular values</a></li><li><a href=#7-summary-and-boundary-conditions aria-label="7. Summary and boundary conditions">7. Summary and boundary conditions</a></li></ul></div></details></div><div class=post-content><p>A two-neuron linear layer takes a vector
 $x$
-, the dot product
-$q_i^\top x$
-measures its signed coordinate along
-$q_i$
-.</p><h2 id=rebuild-the-action-on-an-ordinary-input>Rebuild the action on an ordinary input<a hidden class=anchor aria-hidden=true href=#rebuild-the-action-on-an-ordinary-input>#</a></h2><p>For
-$x=(2,0)^\top$
-, both coordinates in the new basis are
-$\sqrt 2$
-. Stretch one by 18 and the other by 2. Converting back gives
-$18(1,1)^\top+2(1,-1)^\top=(20,16)^\top$
-. Check that against direct multiplication.</p><p>Put the unit vectors in the columns of
-$Q$
-and the multipliers on the diagonal of
-$\Lambda$
-. The calculation you just did is the <strong>eigendecomposition</strong></p>$$
-Ax=Q\Lambda Q^\top x.
-$$<p>Reading right to left,
+and returns
+$Ax$
+. Computing one output is easy. Understanding the transformation is harder: does it stretch some directions more than others, rotate every direction, collapse part of its input space, or do several of these at once?</p><p>A useful place to begin is with the special inputs whose <strong>direction</strong> survives the transformation. The matrix may stretch, shrink, or reverse them, but it does not turn them onto a different line. Those directions will give us coordinates in which the matrix becomes simple.</p><h2 id=1-try-the-axes-then-try-different-directions>1. Try the axes, then try different directions<a hidden class=anchor aria-hidden=true href=#1-try-the-axes-then-try-different-directions>#</a></h2><p>Use column vectors and the symmetric matrix</p>$$
+A=\begin{bmatrix}10&8\\8&10\end{bmatrix}.
+$$<p>The horizontal axis does not survive:</p>$$
+A\begin{bmatrix}1\\0\end{bmatrix}
+=\begin{bmatrix}10\\8\end{bmatrix}.
+$$<p>The output tilts upward, so
+$(1,0)^\top$
+is not one of the special directions. Try the two diagonals instead:</p>$$
+A\begin{bmatrix}1\\1\end{bmatrix}
+=\begin{bmatrix}18\\18\end{bmatrix}
+=18\begin{bmatrix}1\\1\end{bmatrix},
+$$<p>and</p>$$
+A\begin{bmatrix}1\\-1\end{bmatrix}
+=\begin{bmatrix}2\\-2\end{bmatrix}
+=2\begin{bmatrix}1\\-1\end{bmatrix}.
+$$<p>The first diagonal is stretched by 18. The second is stretched by 2. Neither is rotated away from its original line.</p><p>An <strong>eigenvector</strong> of
+$A$
+is a nonzero vector
+$v$
+satisfying</p>$$Av=\lambda v.$$<p>The scalar
+$\lambda$
+is its <strong>eigenvalue</strong>. The sign and magnitude matter:</p><ul><li>$\lambda>1$
+stretches the vector;</li><li>$0<\lambda<1$
+shrinks it;</li><li>$\lambda<0$
+reverses its direction and scales its length;</li><li>$\lambda=0$
+sends the vector to the origin, so the vector belongs to the matrix&rsquo;s null space.</li></ul><p>The zero vector is excluded from the definition because
+$A0=\lambda0$
+holds for every
+$\lambda$
+and identifies no direction. By contrast, if
+$v$
+is an eigenvector, any nonzero scalar multiple
+$cv$
+is also an eigenvector with the same eigenvalue:</p>$$A(cv)=cAv=c\lambda v=\lambda(cv).$$<p>We can therefore choose a unit-length representative without changing the direction or eigenvalue. Multiplying a chosen eigenvector by
+$-1$
+is equally valid; eigenvector signs returned by software are conventions, not new mathematical answers.</p><h2 id=2-find-the-eigenpairs-without-guessing>2. Find the eigenpairs without guessing<a hidden class=anchor aria-hidden=true href=#2-find-the-eigenpairs-without-guessing>#</a></h2><p>Rewrite the defining equation as</p>$$(A-\lambda I)v=0.$$<p>We need a nonzero solution. If
+$A-\lambda I$
+were invertible, multiplying by its inverse would force
+$v=0$
+. Thus
+$\lambda$
+can be an eigenvalue only when
+$A-\lambda I$
+is <strong>singular</strong>, which for a square matrix is equivalent to</p>$$\det(A-\lambda I)=0.$$<p>For our matrix,</p>$$
+\det\begin{bmatrix}10-\lambda&8\\8&10-\lambda\end{bmatrix}
+=(10-\lambda)^2-64
+=\lambda^2-20\lambda+36
+=(\lambda-18)(\lambda-2).
+$$<p>The eigenvalues are 18 and 2. To find the direction for
+$\lambda=18$
+, solve</p>$$
+(A-18I)v
+=\begin{bmatrix}-8&8\\8&-8\end{bmatrix}
+\begin{bmatrix}v_1\\v_2\end{bmatrix}=0.
+$$<p>The first row gives
+$-8v_1+8v_2=0$
+, so
+$v_1=v_2$
+. For
+$\lambda=2$
+, the corresponding equation gives
+$v_1=-v_2$
+. Choose unit vectors:</p>$$
+q_1=\frac1{\sqrt2}\begin{bmatrix}1\\1\end{bmatrix},
+\qquad
+q_2=\frac1{\sqrt2}\begin{bmatrix}1\\-1\end{bmatrix}.
+$$<p>They satisfy</p>$$q_1^\top q_1=q_2^\top q_2=1,\qquad q_1^\top q_2=0,$$<p>so they form an <strong>orthonormal basis</strong>. The determinant equation is called the <strong>characteristic polynomial</strong>. It is an excellent way to understand a two-by-two example; numerical eigensolvers for large matrices use more stable iterative and factorization-based methods rather than expanding a giant polynomial by hand.</p><h2 id=3-rebuild-an-ordinary-input-in-eigenvector-coordinates>3. Rebuild an ordinary input in eigenvector coordinates<a hidden class=anchor aria-hidden=true href=#3-rebuild-an-ordinary-input-in-eigenvector-coordinates>#</a></h2><p>Take an input that is not an eigenvector:</p>$$x=\begin{bmatrix}2\\0\end{bmatrix}.$$<p>Because
+$Q=[q_1\;q_2]$
+has orthonormal columns,
+$Q^\top Q=I$
+and
+$Q^{-1}=Q^\top$
+. The eigenvector coordinates of
+$x$
+are therefore</p>$$
+Q^\top x
+=\begin{bmatrix}q_1^\top x\\q_2^\top x\end{bmatrix}
+=\begin{bmatrix}\sqrt2\\\sqrt2\end{bmatrix}.
+$$<p>Each coordinate is a dot product: it measures the signed amount of
+$x$
+along that eigenvector. Applying
+$A$
+scales the two coordinates differently:</p>$$
+\Lambda Q^\top x
+=\begin{bmatrix}18&0\\0&2\end{bmatrix}
+\begin{bmatrix}\sqrt2\\\sqrt2\end{bmatrix}
+=\begin{bmatrix}18\sqrt2\\2\sqrt2\end{bmatrix}.
+$$<p>Convert back to the standard basis:</p>$$
+Q\Lambda Q^\top x
+=18\sqrt2\,q_1+2\sqrt2\,q_2
+=18\begin{bmatrix}1\\1\end{bmatrix}
++2\begin{bmatrix}1\\-1\end{bmatrix}
+=\begin{bmatrix}20\\16\end{bmatrix}.
+$$<p>Direct multiplication gives the same result. The calculation is captured by the <strong>eigendecomposition</strong></p>$$A=Q\Lambda Q^\top.$$<div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>standard coordinates                         eigenvector coordinates
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>x ───── Qᵀ ────→ [amount along q₁, amount along q₂]
+</span></span><span style=display:flex><span>                      │
+</span></span><span style=display:flex><span>                      Λ: multiply by 18 and 2
+</span></span><span style=display:flex><span>                      ▼
+</span></span><span style=display:flex><span>                scaled coordinates
+</span></span><span style=display:flex><span>                      │
+</span></span><span style=display:flex><span>Ax ←──── Q ───────────┘
+</span></span></code></pre></div><p>Read the factorization from right to left when applying it to a vector:
 $Q^\top$
-finds coordinates,
+measures coordinates,
 $\Lambda$
 scales them, and
 $Q$
-rebuilds the output. Real <strong>symmetric</strong> matrices such as this one always have an orthonormal eigenbasis. A general square matrix may lack one. For example, a 90-degree rotation has no real eigenvector because it turns every nonzero arrow off its original line.</p><h2 id=why-this-comes-up-in-ml>Why this comes up in ML<a hidden class=anchor aria-hidden=true href=#why-this-comes-up-in-ml>#</a></h2><p>Suppose
-$X$
-holds observations in its rows. Then
-$A=X^\top X$
-is square and symmetric even when
-$X$
-is rectangular. Also
-$v^\top A v=\|Xv\|^2\geq0$
-. For a unit eigenvector this quantity is exactly its eigenvalue. This explains why the eigenvalues of this particular kind of matrix are nonnegative and why a large one identifies a direction along which
-$X$
-has a large effect.</p><p><strong>Try before continuing.</strong> For input
+reconstructs the output. This is why diagonalization is useful. The coupled two-by-two multiplication becomes two independent scalar multiplications.</p><h2 id=4-why-repeated-multiplication-becomes-simple>4. Why repeated multiplication becomes simple<a hidden class=anchor aria-hidden=true href=#4-why-repeated-multiplication-becomes-simple>#</a></h2><p>The same factorization explains matrix powers. Since
+$Q^\top Q=I$
+,</p>$$A^2=(Q\Lambda Q^\top)(Q\Lambda Q^\top)=Q\Lambda^2Q^\top,$$<p>and more generally</p>$$A^k=Q\Lambda^kQ^\top=Q
+\begin{bmatrix}18^k&0\\0&2^k\end{bmatrix}Q^\top.$$<p>No new directions appear as the power increases. Only the two multipliers change.</p><p>Write an arbitrary input as
+$x=aq_1+bq_2$
+. Then</p>$$A^kx=18^k a\,q_1+2^k b\,q_2.$$<p>If
+$a\ne0$
+, the
+$q_1$
+component eventually dominates because
+$18^k$
+grows faster than
+$2^k$
+. If
+$a=0$
+, the input lies entirely along
+$q_2$
+and there is no
+$q_1$
+component to take over. That qualification matters: an eigenvalue ratio describes the components, not a promise that every single input behaves identically.</p><p>This pattern appears when a linear map is applied repeatedly in a dynamical system, an unrolled linear recurrence, or an iterative algorithm. Eigenvalues greater than one in magnitude grow under repetition, eigenvalues smaller than one decay, and negative values introduce sign alternation. Nonlinear networks are not summarized this way globally, but linearizations and particular linear subproblems still use the same mathematics.</p><h2 id=5-what-is-special-about-symmetric-matrices>5. What is special about symmetric matrices?<a hidden class=anchor aria-hidden=true href=#5-what-is-special-about-symmetric-matrices>#</a></h2><p>Our clean orthonormal basis is not guaranteed for every square matrix.</p><p>A real 90-degree rotation,</p>$$R=\begin{bmatrix}0&-1\\1&0\end{bmatrix},$$<p>moves every nonzero real vector off its original line. It has no real eigenvector; its eigenvalues are the complex numbers
+$i$
+and
+$-i$
+.</p><p>A shear can fail differently:</p>$$S=\begin{bmatrix}1&1\\0&1\end{bmatrix}.$$<p>Its only eigenvalue is
+$\lambda=1$
+, but solving
+$(S-I)v=0$
+forces
+$v_2=0$
+. Every eigenvector lies on the line spanned by
 $(1,0)^\top$
-, predict which diagonal contributes more to the output. If both eigenvalues were 2, what would happen to every input direction? <a href=/blog/posts/math/02-singular-value-decomposition/>Continue to SVD</a></p></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/linear-algebra/>Linear-Algebra</a></li><li><a href=https://sankethbk.github.io/blog/tags/eigenvectors/>Eigenvectors</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
+. There are not two independent eigenvectors to form a basis for the plane, so this matrix is <strong>not diagonalizable</strong>, even over the real numbers.</p><p>Real <strong>symmetric</strong> matrices are the important well-behaved case used here. The spectral theorem says that every real symmetric
+$n\times n$
+matrix has real eigenvalues and an orthonormal basis of
+$n$
+real eigenvectors. Thus</p>$$A=Q\Lambda Q^\top$$<p>is available for the whole matrix, not merely for our example.</p><p>Repeated eigenvalues still deserve care. If an eigenvalue has a two-dimensional eigenspace, any orthonormal basis of that eigenspace works. The eigenbasis need not be unique. What remains fixed is the eigenspace and the multiplier, not a preferred pair of arrows chosen by software.</p><h2 id=6-from-eigenvalues-to-variance-and-singular-values>6. From eigenvalues to variance and singular values<a hidden class=anchor aria-hidden=true href=#6-from-eigenvalues-to-variance-and-singular-values>#</a></h2><p>Suppose
+$X$
+is a rectangular data or weight matrix. The Gram matrix
+$A=X^\top X$
+is square and symmetric. It also satisfies</p>$$v^\top Av=v^\top X^\top Xv=(Xv)^\top(Xv)=\|Xv\|^2\ge0.$$<p>If
+$v=q_i$
+is a unit eigenvector, the same quantity is</p>$$q_i^\top Aq_i=q_i^\top(\lambda_iq_i)=\lambda_i.$$<p>Thus every eigenvalue of
+$X^\top X$
+is nonnegative. Its value is the squared output length along that unit input direction. Such a matrix is called <strong>positive semidefinite</strong>; if zero is an eigenvalue, some nonzero input direction is mapped to zero.</p><p>For any unit vector
+$v=\sum_i a_iq_i$
+, orthonormality gives
+$\sum_i a_i^2=1$
+and</p>$$v^\top Av=\sum_i\lambda_i a_i^2.$$<p>This <strong>Rayleigh quotient</strong> is a weighted average of the eigenvalues. It is maximized by putting all the weight on a largest-eigenvalue direction and minimized by putting it on a smallest-eigenvalue direction.</p><p>That observation is the bridge to the next two notes. For a general rectangular
+$X$
+, the largest direction of
+$X^\top X$
+gives the first right singular vector, and
+$\sqrt{\lambda_i}$
+gives a singular value. If the rows of
+$X$
+are centered observations, then
+$X^\top X/(n-1)$
+is the sample covariance matrix, and the same largest direction becomes the first principal component.</p><h2 id=7-summary-and-boundary-conditions>7. Summary and boundary conditions<a hidden class=anchor aria-hidden=true href=#7-summary-and-boundary-conditions>#</a></h2><ul><li>An eigenvector keeps its line under a square linear map; its eigenvalue is the signed scale factor.</li><li>Eigenvalues make
+$A-\lambda I$
+singular. The corresponding nonzero solutions of
+$(A-\lambda I)v=0$
+form eigenspaces.</li><li>For a real symmetric matrix, an orthonormal eigenbasis turns
+$A$
+into
+$Q\Lambda Q^\top$
+: measure, scale, reconstruct.</li><li>Matrix powers scale eigenvector coordinates by
+$\lambda_i^k$
+, which explains growth, decay, and eventual directional dominance.</li><li>General matrices can have complex eigenvalues or too few independent eigenvectors. The orthonormal eigendecomposition used here is guaranteed for real symmetric matrices, not for every matrix.</li><li>For
+$X^\top X$
+, eigenvalues are nonnegative squared output lengths. Centering and dividing by
+$n-1$
+turn this Gram matrix into the covariance matrix used by PCA.</li></ul><p><strong>Reasoning exercises:</strong></p><ol><li>For
+$B=\operatorname{diag}(3,-2)$
+, describe what happens to the two coordinate axes and to
+$(1,1)^\top$
+after one and after five applications of
+$B$
+.</li><li>Why does a zero eigenvalue imply that a square matrix is not invertible? Which nonzero vector witnesses the failure?</li><li>If a real symmetric two-by-two matrix has eigenvalue 2 in every direction, what must its eigendecomposition and the matrix itself be?</li><li>Let
+$v=(q_1+q_2)/\sqrt2$
+for our matrix
+$A$
+. Compute
+$v^\top Av$
+without multiplying
+$Av$
+directly.</li><li>Why can a rectangular matrix
+$X$
+have singular vectors but not eigenvectors in the usual
+$Xv=\lambda v$
+sense?</li></ol><p><strong>Reading:</strong> Gilbert Strang&rsquo;s <a href=https://math.mit.edu/~gs/linearalgebra/>linear-algebra resources</a> cover eigenvalues, diagonalization, symmetric matrices, and positive-definite matrices with proofs and further examples.</p><p><a href=/blog/posts/math/02-singular-value-decomposition/>Continue to SVD: how much does a rectangular matrix stretch each direction?</a></p></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/linear-algebra/>Linear-Algebra</a></li><li><a href=https://sankethbk.github.io/blog/tags/eigenvectors/>Eigenvectors</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
 <span>Powered by
 <a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
 <a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z"/></svg>
