@@ -6,7 +6,7 @@ categories: ["ml"]
 tags: ["ml", "gpt", "training", "transformers"]
 ---
 
-The [clipping note]({{< relref "posts/ml/2026-11-30-11-gradient-clipping.markdown" >}}) ended with one number to account for. A training step changed an entry of the first attention projection. Could you predict its new value just before the optimizer writes it? Read along with [Lab 3.15]({{< relref "posts/ml/labs/2026-11-30-lab-3-15-one-gpt-update" >}}). Its two implementation files are `llm_lab/experiments.py` and `llm_lab/gpt.py` next to the notebook.
+The [clipping note]({{< relref "posts/ml/2026-11-30-11-gradient-clipping.markdown" >}}) ended with one number to account for. A training step changed an entry of the first attention projection. Could you predict its new value just before the optimizer writes it? Read along with [Lab 3.5]({{< relref "posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update" >}}). Its two implementation files are `llm_lab/experiments.py` and `llm_lab/gpt.py` next to the notebook.
 
 ## 1. Find where the target is chosen
 
@@ -37,7 +37,7 @@ Let $S_1$ and $S_2$ be the scalar sums of losses for the first 64 and remaining 
 
 ## 4. Predict the write
 
-Look for three different kinds of state in the lab. The weight persists from the trained checkpoint. Its gradient buffer describes this particular batch and gets cleared before the next accumulation. The optimizer moments will persist across updates, but this lab starts a *fresh optimizer*, so its history begins at zero. Loading weights alone and resuming an interrupted training run are different operations.
+Look for three different kinds of state in the lab. The weight begins at its current value; in this lab it starts from random initialization. Its gradient buffer describes this particular batch and gets cleared before the next accumulation. The optimizer moments will persist across updates, but this lab starts a *fresh optimizer*, so its history begins at zero. Loading weights alone and resuming an interrupted training run are different operations.
 
 Call the chosen weight $w$, its scalar gradient after global clipping $g$, the scheduled rate $\eta$, the decay coefficient $\lambda$, and the denominator stabilizer $\epsilon$. For this first optimizer update the bias-corrected moments simplify to $g$ and $g^2$. Write your prediction before you run the cell:
 
@@ -45,6 +45,6 @@ $$
 w_{\mathrm{new}}=(1-\eta\lambda)w-\eta\frac{g}{|g|+\epsilon}.
 $$
 
-Pause here and run **Lab 3.15**. First check every accumulated tensor against a full-batch backward pass. Then compare the predicted and measured write to the chosen coordinate. The first check can catch a target-weighting error that the second would miss: an optimizer can faithfully apply the wrong gradient.
+Pause here and run **Lab 3.5**. First check every accumulated tensor against a full-batch backward pass. Then compare the predicted and measured write to the chosen coordinate. The first check can catch a target-weighting error that the second would miss: an optimizer can faithfully apply the wrong gradient.
 
 When you open a larger GPT implementation, try the same reading exercise with the output projection. Find out whether its weight is tied, which parameters share its optimizer group, and what the checkpoint restores before the next step. You now have a small executable example against which to test your reading.

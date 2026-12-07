@@ -28,7 +28,7 @@ learning rate
 
 The curve looks simple, but it sits inside a stateful training loop. Changing the rate for one update does not rescale old gradients or erase Adam's moments. It changes how strongly the current update moves the weights. The next backward pass then sees those changed weights, so later gradients can diverge too.
 
-We will first freeze one pending AdamW update and predict the immediate effect of halving its rate. Then we will reconstruct linear and cosine schedules, decide what their clock counts, and connect them to Lab 3.13.
+We will first freeze one pending AdamW update and predict the immediate effect of halving its rate. Then we will reconstruct linear and cosine schedules, decide what their clock counts, and connect them to Lab 3.5.
 
 ---
 
@@ -249,7 +249,7 @@ Other families include step decay, exponential decay, inverse-square-root decay,
 
 A schedule needs a clock. Common choices are optimizer updates, tokens, examples, epochs, or wall-clock steps. For language-model training, optimizer updates and tokens are especially easy to confuse when gradient accumulation is involved.
 
-In Lab 3.13, one optimizer update consumes:
+In Lab 3.5, one optimizer update consumes:
 
 $$32\text{ windows}\times32\text{ target characters}
 =1024\text{ target positions}$$
@@ -336,7 +336,7 @@ That distinction becomes important when one batch is vastly larger than its neig
 
 ## 8. Put the schedules under one controlled experiment
 
-[Lab 3.13]({{< relref "posts/ml/labs/2026-11-30-lab-3-13-learning-rate-schedules" >}}) compares two copies of the same GPT checkpoint over the same 40 batches:
+[Lab 3.5]({{< relref "posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update" >}}) compares two copies of the same GPT checkpoint over the same 40 batches:
 
 - one uses a constant learning rate;
 - the other uses eight warmup updates followed by linear decay;
@@ -404,7 +404,7 @@ There is no universally best warmup fraction, peak, or decay shape. Those choice
 9. What goes wrong if that update-indexed schedule advances after every microbatch instead? After how many tokens would it reach update 16's rate?
 10. Why should you modify an existing optimizer's learning rate rather than instantiate a new AdamW optimizer before every update?
 11. Explain why decreasing $\eta_t$ is not the same mechanism as increasing $\lambda$, even though both can reduce a particular weight's movement.
-12. Lab 3.13 gives the constant and scheduled runs the same average rate. Why does that not force their first updates—or their final losses—to be equal?
+12. Lab 3.5 gives the constant and scheduled runs the same average rate. Why does that not force their first updates—or their final losses—to be equal?
 13. A resumed run restores model weights and optimizer moments but restarts the scheduler at update 1. Which unintended phase might the model enter, and why does that change the run?
 14. Why can a schedule that improves final held-out loss in one training budget perform poorly when the total number of updates is sharply reduced?
 

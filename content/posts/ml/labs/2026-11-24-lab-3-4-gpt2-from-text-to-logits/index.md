@@ -484,7 +484,7 @@ The honest ceiling matters:
 - Parity does not measure language quality or training. Both models receive the same learned weights; neither experiment explains how those weights were obtained.
 - The reference is an independent implementation, not an independent source of weights. A mistake in our shared assumptions about the checkpoint could still require another external test.
 
-The natural next question is therefore about change rather than reuse: given a training batch and loss, what happens to these weights in one actual update? The [dense-training lab](/posts/ml/labs/2026-11-24-lab-3-9-dense-training/) begins that investigation.
+The natural next question is therefore about change rather than reuse: given a training batch and loss, what happens to these weights in one actual update? [Lab 3.5](/posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update/) follows that update from text windows through accumulated gradients, clipping, AdamW, and learning-rate schedules.
 
 **Reading:**
 1. [Original GPT-2 tokenizer implementation](https://github.com/openai/gpt-2/blob/master/src/encoder.py) — byte mapping, pre-tokenization, and ranked merges.

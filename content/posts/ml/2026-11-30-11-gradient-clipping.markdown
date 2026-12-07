@@ -36,7 +36,7 @@ backward on each weighted microbatch loss
                                         AdamW reads gradients
 ```
 
-The timing also explains a diagnostic detail. A run can keep reporting gradient norms above the configured threshold because it logs the length measured **before** rescaling. In Lab 3.14 you measure again afterward. The first reading tells you how unusual the batch was. The second tells you what reached the optimizer.
+The timing also explains a diagnostic detail. A run can keep reporting gradient norms above the configured threshold because it logs the length measured **before** rescaling. In Lab 3.5 you measure again afterward. The first reading tells you how unusual the batch was. The second tells you what reached the optimizer.
 
 ## 3. Where the spike can outlive its batch
 
@@ -46,6 +46,6 @@ Try the limiting case of an optimizer with empty history. Call one nonzero deriv
 
 ## 4. Pause for the spike experiment
 
-In [Lab 3.14]({{< relref "posts/ml/labs/2026-11-30-lab-3-14-gradient-clipping" >}}), fork a trained GPT after three ordinary optimizer updates. Multiply one batch loss by 100 in both copies and clip it in just one. Before looking at the plot, mark the one quantity whose value the threshold lets you predict exactly in ideal arithmetic. Then follow the next ordinary batch.
+In [Lab 3.5]({{< relref "posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update" >}}), fork a trained GPT after three ordinary optimizer updates. Multiply one batch loss by 100 in both copies and clip it in just one. Before looking at the plot, mark the one quantity whose value the threshold lets you predict exactly in ideal arithmetic. Then follow the next ordinary batch.
 
 You now know where clipping belongs in isolation. Can you start at a slice of training text and account for the actual number written to one attention weight, including every operation between the two? Follow that weight in [one complete GPT update]({{< relref "posts/ml/2026-11-30-12-one-gpt-update.markdown" >}}).

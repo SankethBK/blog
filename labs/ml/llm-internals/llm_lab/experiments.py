@@ -50,7 +50,7 @@ def loss(model, batch):
 
 
 def loads_base():
-    saved = load_ckpt("checkpoints/lab39/dense_base.npz")
+    saved = load_ckpt("checkpoints/lab35/dense_base.npz")
     model = GPT(len(saved["alphabet"]), 32, 32, 4, 2)
     model.load_state_dict({k: torch.from_numpy(saved[k]) for k in model.state_dict()})
     return model, saved["alphabet"].tolist()

@@ -1,15 +1,50 @@
 [
   {
+    "name": "update_trace",
+    "step": null,
+    "time": "2026-12-08 00:42:11",
+    "metrics": {},
+    "arrays": {
+      "gradient_errors": [
+        28
+      ],
+      "qkv_flat_index": [],
+      "preclip_norm": [],
+      "clip_scale": [],
+      "gradients": [
+        2
+      ],
+      "rate": [],
+      "weight_decay": [],
+      "old": [],
+      "predicted": [],
+      "actual": [],
+      "max_logit_difference": []
+    }
+  },
+  {
     "name": "dense_base",
     "step": null,
-    "time": "2026-11-24 21:54:01",
+    "time": "2026-12-08 00:42:16",
     "metrics": {},
     "arrays": {
       "alphabet": [
         65
       ],
+      "eval_steps": [
+        9
+      ],
       "validation": [
         9
+      ],
+      "training_losses": [
+        400
+      ],
+      "learning_rates": [
+        400
+      ],
+      "repeated_losses": [
+        101
       ],
       "wte.weight": [
         65,
@@ -104,6 +139,62 @@
       ],
       "ln_f.bias": [
         32
+      ]
+    }
+  },
+  {
+    "name": "schedule_trace",
+    "step": null,
+    "time": "2026-12-08 00:42:17",
+    "metrics": {},
+    "arrays": {
+      "steps": [
+        40
+      ],
+      "eval_steps": [
+        9
+      ],
+      "constant": [
+        40
+      ],
+      "scheduled": [
+        40
+      ],
+      "flat_loss": [
+        9
+      ],
+      "ramp_loss": [
+        9
+      ],
+      "first_moves": [
+        2
+      ],
+      "rate_ratio": []
+    }
+  },
+  {
+    "name": "spike_trace",
+    "step": null,
+    "time": "2026-12-08 00:42:17",
+    "metrics": {},
+    "arrays": {
+      "raw": [
+        2,
+        4
+      ],
+      "clipped": [
+        2,
+        4
+      ],
+      "columns": [
+        4
+      ],
+      "batches": [
+        2
+      ],
+      "ratios": [
+        2,
+        4
       ]
     }
   }
