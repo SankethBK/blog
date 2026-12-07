@@ -1,0 +1,106 @@
+[
+  {
+    "name": "bpe_trace",
+    "step": null,
+    "time": "2026-12-08 00:27:15",
+    "metrics": {},
+    "arrays": {
+      "rules": [
+        3,
+        2
+      ],
+      "strings": [
+        4
+      ],
+      "lengths": [
+        4,
+        2
+      ],
+      "toy_offsets": [
+        5
+      ],
+      "toy_ids": [
+        18
+      ],
+      "real_offsets": [
+        5
+      ],
+      "real_ids": [
+        12
+      ],
+      "prompt": [],
+      "prompt_ids": [
+        5
+      ]
+    }
+  },
+  {
+    "name": "miniature_trace",
+    "step": null,
+    "time": "2026-12-08 00:27:15",
+    "metrics": {},
+    "arrays": {
+      "ids": [
+        1,
+        4
+      ],
+      "residual_norms": [
+        5
+      ],
+      "group_names": [
+        3
+      ],
+      "group_counts": [
+        3
+      ],
+      "expected_parameters": [],
+      "actual_parameters": [],
+      "untied_parameters": []
+    }
+  },
+  {
+    "name": "gpt2_parity",
+    "step": null,
+    "time": "2026-12-08 00:27:20",
+    "metrics": {},
+    "arrays": {
+      "ids": [
+        1,
+        5
+      ],
+      "stage_names": [
+        15
+      ],
+      "max_errors": [
+        15
+      ],
+      "top": [
+        5
+      ],
+      "top_labels": [
+        5
+      ],
+      "top_ours_logits": [
+        5
+      ],
+      "top_reference_logits": [
+        5
+      ],
+      "top_ours_probabilities": [
+        5
+      ],
+      "top_reference_probabilities": [
+        5
+      ],
+      "ours_final_logits": [
+        50257
+      ],
+      "reference_final_logits": [
+        50257
+      ],
+      "max_logit_error": [],
+      "max_prelogit_error": [],
+      "unique_parameters": []
+    }
+  }
+]

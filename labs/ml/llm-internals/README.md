@@ -8,9 +8,7 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.1 | [One head, content lookup](01_one_head_content_lookup.ipynb) | Can one head learn content-based retrieval? Compare against a query-only control and uniform mixing, inspect query–key geometry, test prompt edits, and probe an ambiguous duplicate key. | [Lab 3.1](../../../content/posts/ml/labs/2026-11-24-lab-3-1-one-head-content-lookup/index.md) |
 | 3.2 | [One-block decoder with two heads](02_tiny_decoder.ipynb) | Can attention beat a count bigram, and do two heads learn different routing preferences? Compare identical initial parameters and training batches, verify packed attention against a loop, inspect lag profiles, and remove each head. | [Lab 3.2](../../../content/posts/ml/labs/2026-11-24-lab-3-2-tiny-decoder/index.md) |
 | 3.3 | [Decoding and KV caching](03_decoding_one_checkpoint.ipynb) | Which choices change generated text, and which only reduce computation? Compare temperature, top-p, greedy and sampled forks, verify cached attention and logits at every step, and test sliding-window invalidation. | [Lab 3.3](../../../content/posts/ml/labs/2026-11-24-lab-3-3-decoding/index.md) |
-| 3.5 | [How does text become GPT-2 token IDs?](05_byte_pair_encoding.ipynb) | How do learned byte merges change IDs? | [Lab 3.5](../../../content/posts/ml/labs/2026-11-24-lab-3-5-byte-pair-encoding/index.md) |
-| 3.7 | [Where do the parameters in GPT-2 go?](07_miniature_gpt.ipynb) | Where do the parameters and residual updates go? | [Lab 3.7](../../../content/posts/ml/labs/2026-11-24-lab-3-7-miniature-gpt/index.md) |
-| 3.8 | [Can our decoder reproduce GPT-2 small?](08_gpt2_checkpoint.ipynb) | Do all 12 blocks and the logits agree? | [Lab 3.8](../../../content/posts/ml/labs/2026-11-24-lab-3-8-gpt2-checkpoint/index.md) |
+| 3.4 | [From text to GPT-2 logits](04_gpt2_from_text_to_logits.ipynb) | Can the same computation graph reproduce GPT-2 end to end? Learn byte-pair merges, inspect real tokenization, derive the parameter count, map the checkpoint, and compare every block boundary and logit. | [Lab 3.4](../../../content/posts/ml/labs/2026-11-24-lab-3-4-gpt2-from-text-to-logits/index.md) |
 | 3.9 | [What does one training update do?](09_dense_training.ipynb) | Can a dense model generalize beyond one batch? | [Lab 3.9](../../../content/posts/ml/labs/2026-11-24-lab-3-9-dense-training/index.md) |
 | 3.10 | [How does a pretrained model adapt?](10_full_fine_tuning.ipynb) | What changes when every parameter can move? | [Lab 3.10](../../../content/posts/ml/labs/2026-11-24-lab-3-10-full-fine-tuning/index.md) |
 | 3.11 | [Can a rank-four adapter learn the same task?](11_lora.ipynb) | How far can low-rank QKV updates go? | [Lab 3.11](../../../content/posts/ml/labs/2026-11-24-lab-3-11-lora/index.md) |
@@ -32,7 +30,9 @@ scratch. Lab 3.2 reuses the Tiny Shakespeare file from Lab 2.2 and downloads it 
 
 Lab 3.3 loads the two-head Lab 3.2 checkpoint. It combines decoding and KV caching into one investigation. `figures/lab33/` contains the temperature comparison, first-fork distributions, cache parity errors, work counts, and memory trace. `checkpoints/lab33/` contains the measured decoding and cache traces plus their manifest. The former standalone KV-cache lab is merged into Lab 3.3, and its old post URL aliases to the combined lab.
 
-Labs 3.5 and 3.7–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`. Labs 3.5 and 3.8 use the public GPT-2 tokenizer. Lab 3.8 also downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and the PyTorch implementation run side by side on CPU.
+Lab 3.4 combines tokenization, architecture, and checkpoint parity into one end-to-end investigation. `figures/lab34/` contains the tokenization comparison, miniature residual and parameter traces, and staged GPT-2 parity plot. `checkpoints/lab34/` contains the BPE, miniature, and parity measurements plus their manifest. It uses the pinned public GPT-2 tokenizer and downloads the 523 MiB GPT-2 small checkpoint into ignored `data/gpt2/` on first use. The reference library and our PyTorch implementation run side by side on CPU. The former standalone BPE, miniature-GPT, and checkpoint posts alias to this combined lab.
+
+Labs 3.9–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
 
 Lab 3.9 trains the small Shakespeare base. Labs 3.10 and 3.11 compare full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.9 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, and artifact helpers.
 
@@ -81,6 +81,15 @@ python scripts/nb2post.py labs/ml/llm-internals/03_decoding_one_checkpoint.ipynb
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-3-decoding \
     --title "Lab 3.3: What Changes the Text, and What Only Makes Generation Cheaper?" \
     --date 2026-11-24 --tags ml,lab,decoding,kv-cache,transformer,llm
+```
+
+For Lab 3.4, run:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/04_gpt2_from_text_to_logits.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-4-gpt2-from-text-to-logits \
+    --title "Lab 3.4: Can We Reproduce GPT-2 from Text to Logits?" \
+    --date 2026-11-24 --tags ml,lab,bpe,transformer,gpt2,llm
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,

@@ -792,7 +792,7 @@ The honest ceiling is narrow but clear:
 - Exact cache reuse assumes unchanged weights, tokens, positions, batch membership, and model state. Quantized caches or approximate attention introduce different questions.
 - Our one-block cache generalizes structurally to one K/V pair per layer, but a multi-layer implementation must actually store and reuse each layer's own pair.
 
-We have also reached the edge of the character alphabet. Every character occupied one embedding row here, which made the loop easy to inspect but is not how GPT-2 represents text. The [byte-pair-encoding lab](/posts/ml/labs/2026-11-24-lab-3-5-byte-pair-encoding/) picks up that next problem: how bytes and learned merges become token IDs.
+We have also reached the edge of the character alphabet. Every character occupied one embedding row here, which made the loop easy to inspect but is not how GPT-2 represents text. [Lab 3.4](/posts/ml/labs/2026-11-24-lab-3-4-gpt2-from-text-to-logits/) picks up that next problem: follow bytes and learned merges into token IDs, then test whether our decoder can reproduce GPT-2's hidden states and logits.
 
 **Reading:**
 1. Our [decoding-strategies note](/posts/ml/2026-11-21-5-decoding-strategies-from-logits-to-a-generated-answer/) — the broader greedy, top-k, top-p, and beam-search landscape.
