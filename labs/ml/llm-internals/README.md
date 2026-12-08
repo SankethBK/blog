@@ -13,9 +13,7 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.6 | [Full fine-tuning versus LoRA](06_full_finetuning_vs_lora.ipynb) | Can a low-rank adapter match full tuning on the same task? Compare controlled training and retention curves, ranks 1/4/16, post-hoc SVD compression, and measured AdamW state. | [Lab 3.6](../../../content/posts/ml/labs/2026-11-24-lab-3-6-full-finetuning-vs-lora/index.md) |
 | 3.7 | [Mixture of Experts](07_mixture_of_experts.ipynb) | Where do tokens and gradients go? Trace top-one dispatch, compare balancing coefficients, test collapse and load preservation, and lesion token–expert assignments to probe specialization. | [Lab 3.7](../../../content/posts/ml/labs/2026-11-24-lab-3-7-mixture-of-experts/index.md) |
 | 3.8 | [RoPE and grouped-query attention](08_modernizing_attention.ipynb) | Can relative-position rotations and shared KV heads preserve cached attention? Derive rotary scores, compare grouped and expanded attention, test every decode step and a wrong offset, measure cache payloads, and probe lossy MHA conversion. | [Lab 3.8](../../../content/posts/ml/labs/2026-11-24-lab-3-8-modernizing-attention/index.md) |
-| 3.18 | [RMSNorm](18_rmsnorm.ipynb) | Which edits survive normalization? | [Lab 3.18](../../../content/posts/ml/labs/2026-11-30-lab-3-18-rmsnorm/index.md) |
-| 3.19 | [SwiGLU](19_swiglu.ipynb) | Can a silent channel send a gradient? | [Lab 3.19](../../../content/posts/ml/labs/2026-11-30-lab-3-19-swiglu/index.md) |
-| 3.20 | [Assemble a decoder block](20_decoder_block.ipynb) | Where can a token edit travel? | [Lab 3.20](../../../content/posts/ml/labs/2026-11-30-lab-3-20-decoder-block/index.md) |
+| 3.9 | [Modern decoder block](09_modern_decoder_block.ipynb) | What changes inside a block with RMSNorm, SwiGLU, RoPE, and GQA? Probe normalization and gate gradients, match MLP parameter budgets, test causal edits with branch controls, and verify full-block caching. | [Lab 3.9](../../../content/posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block/index.md) |
 
 Lab 3.1 has saved outputs from sequential CPU execution. `figures/lab31/` contains
 the training comparison, query–key geometry, and prompt-intervention plots.
@@ -35,9 +33,9 @@ Lab 3.7 expands routing and load balancing into a complete Mixture-of-Experts in
 
 Lab 3.8 combines rotary positions and grouped queries into one cached-attention investigation. `figures/lab38/` contains rotation and position probes, grouped attention rows and parameter counts, cached-decoding parity and offset-failure plots, and checkpoint-conversion and memory comparisons. `checkpoints/lab38/` contains the fixed attention weights, all measured scores and traces, conversion outputs, and their manifest. The former standalone Labs 3.16 and 3.17 alias to this combined lab.
 
-Labs 3.18–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
+Lab 3.9 combines RMSNorm, SwiGLU, and block assembly into the capstone modern-decoder investigation. `figures/lab39/` contains normalization comparisons, scalar gate outputs and derivatives, causal-edit and branch-control traces, and full-block cache parity. `checkpoints/lab39/` contains the fixed block weights, normalization and gradient probes, causal interventions, cached traces, and their manifest. The former standalone Labs 3.18–3.20 alias to this combined lab.
 
-Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.7 branches from 3.5 to study routing independently. Lab 3.8 uses fixed attention weights to isolate RoPE, grouped queries, and cache behavior without a training confound. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
+Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.7 branches from 3.5 to study routing independently. Lab 3.8 uses fixed attention weights to isolate RoPE, grouped queries, and cache behavior without a training confound. Lab 3.9 extends that fixed-weight approach to a complete modern decoder block. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
 
 ## Run it
 
@@ -129,6 +127,15 @@ python scripts/nb2post.py labs/ml/llm-internals/08_modernizing_attention.ipynb \
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-8-modernizing-attention \
     --title "Lab 3.8: How Do RoPE and Grouped Queries Modernize Cached Attention?" \
     --date 2026-11-24 --tags ml,lab,attention,rope,gqa,kv-cache,transformer,llm
+```
+
+For Lab 3.9, run:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/09_modern_decoder_block.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-9-modern-decoder-block \
+    --title "Lab 3.9: What Changes Inside a Modern Decoder Block?" \
+    --date 2026-11-24 --tags ml,lab,transformer,rmsnorm,swiglu,attention,llm
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,

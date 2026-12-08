@@ -1,0 +1,205 @@
+[
+  {
+    "name": "modern_block",
+    "step": null,
+    "time": "2026-12-08 21:26:41",
+    "metrics": {},
+    "arrays": {
+      "norm_1.weight": [
+        8
+      ],
+      "attn.frequencies": [
+        1
+      ],
+      "attn.q_proj.weight": [
+        8,
+        8
+      ],
+      "attn.k_proj.weight": [
+        4,
+        8
+      ],
+      "attn.v_proj.weight": [
+        4,
+        8
+      ],
+      "attn.out_proj.weight": [
+        8,
+        8
+      ],
+      "norm_2.weight": [
+        8
+      ],
+      "mlp.up.weight": [
+        21,
+        8
+      ],
+      "mlp.gate.weight": [
+        21,
+        8
+      ],
+      "mlp.down.weight": [
+        8,
+        21
+      ]
+    }
+  },
+  {
+    "name": "normalization_probe",
+    "step": null,
+    "time": "2026-12-08 21:26:41",
+    "metrics": {},
+    "arrays": {
+      "inputs": [
+        5,
+        2
+      ],
+      "rms_rows": [
+        5,
+        2
+      ],
+      "layer_rows": [
+        5,
+        2
+      ],
+      "rms_sum": [
+        5
+      ],
+      "layer_sum": [
+        5
+      ],
+      "difference_readout": [
+        5
+      ]
+    }
+  },
+  {
+    "name": "swiglu_probe",
+    "step": null,
+    "time": "2026-12-08 21:26:41",
+    "metrics": {},
+    "arrays": {
+      "gate": [
+        5
+      ],
+      "value": [
+        5
+      ],
+      "hidden": [
+        5
+      ],
+      "value_gradient": [
+        5
+      ],
+      "gate_gradient": [
+        5
+      ],
+      "expected_value_gradient": [
+        5
+      ],
+      "expected_gate_gradient": [
+        5
+      ],
+      "parameter_counts": [
+        2
+      ]
+    }
+  },
+  {
+    "name": "causal_trace",
+    "step": null,
+    "time": "2026-12-08 21:26:41",
+    "metrics": {},
+    "arrays": {
+      "inputs": [
+        1,
+        4,
+        8
+      ],
+      "edited_inputs": [
+        1,
+        4,
+        8
+      ],
+      "output": [
+        1,
+        4,
+        8
+      ],
+      "edited_output": [
+        1,
+        4,
+        8
+      ],
+      "after_attention": [
+        1,
+        4,
+        8
+      ],
+      "edited_after_attention": [
+        1,
+        4,
+        8
+      ],
+      "attention_change": [
+        4
+      ],
+      "output_change": [
+        4
+      ],
+      "no_attention_change": [
+        4
+      ],
+      "local_change": [
+        4
+      ],
+      "prefix_errors": [
+        4
+      ],
+      "original_weights": [
+        1,
+        4,
+        4,
+        4
+      ],
+      "edited_weights": [
+        1,
+        4,
+        4,
+        4
+      ]
+    }
+  },
+  {
+    "name": "block_cache_trace",
+    "step": null,
+    "time": "2026-12-08 21:26:41",
+    "metrics": {},
+    "arrays": {
+      "cache_lengths": [
+        3
+      ],
+      "output_errors": [
+        3
+      ],
+      "after_attention_errors": [
+        3
+      ],
+      "attention_errors": [
+        3
+      ],
+      "final_keys": [
+        1,
+        2,
+        4,
+        2
+      ],
+      "final_values": [
+        1,
+        2,
+        4,
+        2
+      ]
+    }
+  }
+]

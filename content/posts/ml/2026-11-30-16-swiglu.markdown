@@ -34,4 +34,4 @@ The three bias-free matrices contain $3df$ weights. A conventional two-matrix ML
 
 ## 3. Pause at a silent channel
 
-[Lab 3.19]({{< relref "posts/ml/labs/2026-11-30-lab-3-19-swiglu" >}}) plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?
+[Lab 3.9]({{< relref "posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block" >}}) plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?

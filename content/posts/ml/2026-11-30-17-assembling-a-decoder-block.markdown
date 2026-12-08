@@ -33,6 +33,6 @@ Now walk through the MLP. If a row of $Z$ matched between runs, a deterministic 
 
 ## 3. Pause before reading someone else's block
 
-[Lab 3.20]({{< relref "posts/ml/labs/2026-11-30-lab-3-20-decoder-block" >}}) checks each prefix against the corresponding output of the full sequence, then measures the edit at both additions. Random weights suffice: causal isolation is built into the operation before any training begins.
+[Lab 3.9]({{< relref "posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block" >}}) checks each prefix against the corresponding output of the full sequence, then measures the edit at both additions. Random weights suffice: causal isolation is built into the operation before any training begins.
 
 Take that same ledger into [the nanochat walkthrough]({{< relref "posts/ml/2026-11-30-18-reading-nanochat" >}}). Can you follow the first generated token and one training update even when the source chooses a different MLP and optimizer?
