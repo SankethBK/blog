@@ -1,4 +1,4 @@
-<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>SwiGLU — Let one feature control another | Sanketh's Blog</title><meta name=keywords content="ml,transformers,swiglu"><meta name=description content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.71374dc107ffadcf6c5e8866a8a9b5e91fd6b55ec4723d58ad2c0124cadba35e.css integrity="sha256-cTdNwQf/rc9sXohmqKm16R/WtV7Ecj1YrSwBJMrbo14=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29,30,32);--entry:rgb(46,46,51);--primary:rgb(218,218,219);--secondary:rgb(155,156,157);--tertiary:rgb(65,66,68);--content:rgb(196,196,197);--code-block-bg:rgb(46,46,51);--code-bg:rgb(55,56,62);--border:rgb(51,51,51)}.list{background:var(--theme)}.list:not(.dark)::-webkit-scrollbar-track{background:0 0}.list:not(.dark)::-webkit-scrollbar-thumb{border-color:var(--theme)}}</style></noscript><meta property="og:url" content="https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="SwiGLU — Let one feature control another"><meta property="og:description" content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-30T00:06:00+05:30"><meta property="article:modified_time" content="2026-11-30T00:06:00+05:30"><meta property="article:tag" content="Ml"><meta property="article:tag" content="Transformers"><meta property="article:tag" content="Swiglu"><meta name=twitter:card content="summary"><meta name=twitter:title content="SwiGLU — Let one feature control another"><meta name=twitter:description content="Follow the value and gate in a feed-forward channel, including its gradients and parameter cost."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"SwiGLU — Let one feature control another","item":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"SwiGLU — Let one feature control another","name":"SwiGLU — Let one feature control another","description":"Follow the value and gate in a feed-forward channel, including its gradients and parameter cost.","keywords":["ml","transformers","swiglu"],"articleBody":"The RMSNorm note ended with two features available in the same normalized token. How could a feed-forward layer make the contribution of one depend on the other?\n1. Give one hidden channel two inputs Suppose two learned projections of one token produce scalars $u=2$ and $g=1$ . Call $u$ the value and $g$ the gate input. Define the sigmoid $\\sigma(g)=1/(1+e^{-g})$ and the SiLU activation $s(g)=g\\sigma(g)$ . One SwiGLU channel emits $h=u\\,s(g)$ . Here $h$ is about $1.462$ . Keeping $u=2$ and changing $g$ to zero silences the channel. Changing $g$ to $-1$ gives about $-0.538$ . A gate in this layer can reverse a sign or amplify a value. It need not be a probability. GLU Variants Improve Transformer\nNow try the backward pass at $g=0$ . The derivative with respect to the value is $s(0)=0$ . The derivative with respect to the gate is $u\\,s'(0)=2\\times0.5=1$ . Even with a silent output, the gate projection can learn to open on the next update.\n2. Count the projections before choosing a width Let $X$ have shape $(T,d)$ for $T$ tokens of model width $d$ , omitting the batch dimension. For hidden width $f$ , two matrices $W_u,W_g$ each of shape $(d,f)$ project the same row. A third matrix $W_d$ of shape $(f,d)$ writes the mixed channels back into the residual width:\n$$ U=XW_u,\\quad G=XW_g,\\quad H=U\\odot s(G),\\quad Y=HW_d. $$ The product $\\odot$ multiplies corresponding entries. $U,G,H$ all have shape $(T,f)$ and $Y$ has shape $(T,d)$ . No row reads another row during this operation.\nup projection ---- value ----+ one token ----+ multiply --\u003e down projection gate projection ---- SiLU ----+ The three bias-free matrices contain $3df$ weights. A conventional two-matrix MLP of hidden width $4d$ contains $8d^2$ . Matching their budgets gives $f=8d/3$ before rounding. That arithmetic explains why a gated MLP in a configuration file can look narrower while costing about as much.\n3. Pause at a silent channel Lab 3.9 plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?\n","wordCount":"377","inLanguage":"en","datePublished":"2026-11-30T00:06:00+05:30","dateModified":"2026-11-30T00:06:00+05:30","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
+<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>SwiGLU — Let one feature control another | Sanketh's Blog</title><meta name=keywords content="ml,transformers,swiglu"><meta name=description content="Trace one value–gate channel, derive both local gradients, and match SwiGLU's parameter budget to a conventional transformer MLP."><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.71374dc107ffadcf6c5e8866a8a9b5e91fd6b55ec4723d58ad2c0124cadba35e.css integrity="sha256-cTdNwQf/rc9sXohmqKm16R/WtV7Ecj1YrSwBJMrbo14=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/><noscript><style>#theme-toggle,.top-link{display:none}</style><style>@media(prefers-color-scheme:dark){:root{--theme:rgb(29,30,32);--entry:rgb(46,46,51);--primary:rgb(218,218,219);--secondary:rgb(155,156,157);--tertiary:rgb(65,66,68);--content:rgb(196,196,197);--code-block-bg:rgb(46,46,51);--code-bg:rgb(55,56,62);--border:rgb(51,51,51)}.list{background:var(--theme)}.list:not(.dark)::-webkit-scrollbar-track{background:0 0}.list:not(.dark)::-webkit-scrollbar-thumb{border-color:var(--theme)}}</style></noscript><meta property="og:url" content="https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="SwiGLU — Let one feature control another"><meta property="og:description" content="Trace one value–gate channel, derive both local gradients, and match SwiGLU's parameter budget to a conventional transformer MLP."><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-30T00:06:00+05:30"><meta property="article:modified_time" content="2026-11-30T00:06:00+05:30"><meta property="article:tag" content="Ml"><meta property="article:tag" content="Transformers"><meta property="article:tag" content="Swiglu"><meta name=twitter:card content="summary"><meta name=twitter:title content="SwiGLU — Let one feature control another"><meta name=twitter:description content="Trace one value–gate channel, derive both local gradients, and match SwiGLU's parameter budget to a conventional transformer MLP."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"SwiGLU — Let one feature control another","item":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"SwiGLU — Let one feature control another","name":"SwiGLU — Let one feature control another","description":"Trace one value–gate channel, derive both local gradients, and match SwiGLU's parameter budget to a conventional transformer MLP.","keywords":["ml","transformers","swiglu"],"articleBody":"SwiGLU: Let One Feature Control Another The RMSNorm note ended with several features available in the same normalized token. A conventional feedforward network projects those features into hidden channels and applies an activation to each channel. How could one projected feature instead control the contribution of another?\nSwiGLU creates two projections of the same token. One supplies a value, the other supplies a gate input, and their hidden channel is the product of the value with the gate’s SiLU activation.\nvalue projection ──► u ──────────┐ ├──► h = u · SiLU(g) normalized token x ──┐ │ └─ gate projection ───► g ─► SiLU ───┘ many hidden channels h ──► down projection ──► residual-width output The central mechanism is a learned multiplicative interaction. It can suppress, preserve, reverse, or amplify a value. But the gate is not a probability, a zero output does not always imply zero gradients, and three projection matrices mean that a narrower hidden layer need not be cheaper.\nWe will calculate one channel forward and backward, assemble the full tensor shapes, match its parameter budget to a conventional MLP, and then locate the operation inside the pre-norm decoder block from Lab 3.9.\n1. Start with a conventional feedforward channel A conventional transformer MLP often expands model width $D$ to hidden width $F$ , applies a nonlinearity, and projects back:\n$$ H=\\phi(XW_1),\\qquad Y=HW_2. $$ Here $\\phi$ might be GELU. Each pre-activation hidden coordinate is one learned projection followed by one activation:\n$$ h_j=\\phi(xw_{1,j}). $$ The down projection then mixes those activated channels within the same token.\nSwiGLU changes the construction of each hidden channel. Instead of one up projection, it computes two:\n$$ u=xw_u,\\qquad g=xw_g. $$ Call $u$ the value and $g$ the gate input. The channel output is:\n$$ h=u\\,\\operatorname{SiLU}(g). $$ Both $u$ and $g$ depend on the same token representation, but they use different learned weights. The value supplies one factor; the nonlinear gate determines the other.\nThis does not mean a conventional MLP cannot learn feature interactions at all. It means SwiGLU makes a multiplicative interaction explicit inside every hidden channel.\n2. Calculate one channel by hand Define the logistic sigmoid:\n$$ \\sigma(g)=\\frac{1}{1+e^{-g}}. $$ SiLU, also known in this form as Swish, is:\n$$ s(g)=\\operatorname{SiLU}(g)=g\\sigma(g). $$ One SwiGLU channel therefore computes:\n$$ h=u\\,s(g). $$ Set the value to $u=2$ and the gate input to $g=1$ . Since:\n$$ \\sigma(1)\\approx0.731059, $$ the activated gate is:\n$$ s(1)=1\\times0.731059=0.731059. $$ The channel emits:\n$$ h=2\\times0.731059\\approx1.462117. $$ Now hold $u=2$ and change only the gate:\ngate $g$ SiLU $s(g)$ channel output $h=2s(g)$ $-2$ $-0.238406$ $-0.476812$ $-1$ $-0.268941$ $-0.537883$ $0$ $0$ $0$ $1$ $0.731059$ $1.462117$ $2$ $1.761594$ $3.523188$ At $g=0$ , the channel is silent. At $g=-1$ , the positive value becomes a negative output. At $g=2$ , the output magnitude exceeds the original value $u=2$ .\nThese are not probabilities masquerading as outputs. They are signed hidden activations that the down projection can mix with every other channel.\n3. Why the SiLU gate is not a probability A gated linear unit (GLU) in its basic sigmoid form computes:\n$$ h_{\\mathrm{GLU}}=u\\,\\sigma(g). $$ Because $0\u003c\\sigma(g)\u003c1$ , that gate scales a value by a factor strictly between zero and one.\nSwiGLU instead uses:\n$$ h_{\\mathrm{SwiGLU}}=u\\,g\\sigma(g). $$ The additional factor $g$ changes the range and the local behavior:\nFor large positive $g$ , $\\sigma(g)\\approx1$ , so $s(g)\\approx g$ . The multiplier can exceed 1. At $g=0$ , $s(0)=0$ even though $\\sigma(0)=1/2$ . For some negative $g$ , $s(g)$ is negative. The multiplier can reverse the value’s sign. For large negative $g$ , $g\\sigma(g)$ approaches 0 from below, so the channel is nearly suppressed. Calling $g$ a “gate” describes its multiplicative role, not a hard open/closed switch and not a value constrained to $[0,1]$ .\nThe product also explains the advertised feature interaction. Near $g=0$ :\n$$ \\sigma(g)=\\frac12+\\frac g4+O(g^3), $$ so:\n$$ s(g)=\\frac g2+\\frac{g^2}{4}+O(g^4). $$ For small gate inputs:\n$$ h=u\\,s(g)\\approx\\frac12ug. $$ Substitute $u=w_u^\\top x$ and $g=w_g^\\top x$ :\n$$ h\\approx\\frac12(w_u^\\top x)(w_g^\\top x). $$ Expanding that product produces quadratic terms $x_i x_j$ , including cross-terms between different input features. The full SiLU nonlinearity extends beyond this local approximation, but the approximation exposes the basic mechanism: two learned reads of the same token are multiplied together.\n4. Assemble the full SwiGLU MLP Let the normalized input be:\n$$ X\\in\\mathbb{R}^{B\\times T\\times D}, $$ and choose hidden width $F$ . The three bias-free matrices are:\n$$ W_u,W_g\\in\\mathbb{R}^{D\\times F}, \\qquad W_d\\in\\mathbb{R}^{F\\times D}. $$ The layer computes:\n$$ \\boxed{ U=XW_u,\\qquad G=XW_g,\\qquad H=U\\odot s(G),\\qquad Y=HW_d }. $$ The symbol $\\odot$ denotes elementwise multiplication, not another matrix multiplication. SiLU is applied independently to every entry of $G$ .\nThe tensor shapes are:\ninput X (B, T, D) value U = X W_u (B, T, F) gate G = X W_g (B, T, F) activated gate SiLU(G) (B, T, F) hidden H = U ⊙ SiLU(G) (B, T, F) output Y = H W_d (B, T, D) For the miniature in Lab 3.9, $D=8$ and $F=21$ . A single token therefore has:\n8 normalized input features; 21 value pre-activations; 21 gate pre-activations; 21 multiplicative hidden outputs; 8 output features after the down projection. A direct implementation mirrors the equations:\nvalue = self.up(x) gate = self.gate(x) hidden = value * torch.nn.functional.silu(gate) output = self.down(hidden) All operations are position-wise. Corresponding hidden channels interact because $u_j$ multiplies $s(g_j)$ , and the down projection mixes hidden channels within that token. No operation reads a different sequence position.\n5. Differentiate the value and gate paths For one channel:\n$$ h=u\\,s(g). $$ Treating $g$ as fixed gives the value derivative:\n$$ \\boxed{\\frac{\\partial h}{\\partial u}=s(g)}. $$ For the gate path, use the product rule on $s(g)=g\\sigma(g)$ :\n$$ s'(g)=\\sigma(g)+g\\sigma'(g). $$ Since $\\sigma'(g)=\\sigma(g)(1-\\sigma(g))$ :\n$$ s'(g)=\\sigma(g)+g\\sigma(g)(1-\\sigma(g)). $$ Therefore:\n$$ \\boxed{ \\frac{\\partial h}{\\partial g} =u\\left[\\sigma(g)+g\\sigma(g)(1-\\sigma(g))\\right] }. $$ For an upstream scalar loss $L$ , let $\\delta=\\partial L/\\partial h$ . The chain rule gives:\n$$ \\frac{\\partial L}{\\partial u}=\\delta s(g), $$ $$ \\frac{\\partial L}{\\partial g} =\\delta u s'(g). $$ The two paths are not interchangeable. The value gradient is proportional to the activated gate, while the gate gradient is proportional to the value and the SiLU derivative.\nLab 3.9 sets $u=2$ and uses upstream gradient $\\delta=1$ for each independently inspected channel:\n$g$ output $h$ $\\partial h/\\partial u=s(g)$ $\\partial h/\\partial g=2s'(g)$ $-2$ $-0.476812$ $-0.238406$ $-0.181568$ $-1$ $-0.537883$ $-0.268941$ $0.144659$ $0$ $0$ $0$ $1$ $1$ $1.462117$ $0.731059$ $1.855341$ $2$ $3.523188$ $1.761594$ $2.181568$ These values follow from the derivatives above; they are not training measurements.\n6. Why a silent channel can still learn Focus on $u=2$ and $g=0$ . The forward output is:\n$$ h=2s(0)=0. $$ The local value derivative is also zero:\n$$ \\frac{\\partial h}{\\partial u}=s(0)=0. $$ But at zero:\n$$ \\sigma(0)=\\frac12, $$ and:\n$$ s'(0)=\\sigma(0)+0\\times\\sigma'(0)=\\frac12. $$ Thus:\n$$ \\frac{\\partial h}{\\partial g} =u s'(0)=2\\times\\frac12=1. $$ With a nonzero upstream gradient $\\delta$ , the gate projection receives a nonzero learning signal even though the channel currently emits zero. An update can move $g$ away from zero and open or further reverse the channel.\nThe precise statement is:\nA zero output caused by $g=0$ silences the local value path, but not necessarily the gate path.\nIt is not a universal claim that every silent SwiGLU channel can learn. If $u=0$ and $g=0$ simultaneously:\n$$ h=0,\\qquad \\frac{\\partial h}{\\partial u}=0,\\qquad \\frac{\\partial h}{\\partial g}=0. $$ Both local derivatives vanish in that case. A zero upstream $\\delta$ would also silence both gradients regardless of the local derivatives.\nFollow the gradients one step farther For a single token row $x$ , the channel pre-activations are:\n$$ u=xw_u,\\qquad g=xw_g. $$ Consequently:\n$$ \\frac{\\partial L}{\\partial w_u} =\\delta s(g)x^\\top, $$ $$ \\frac{\\partial L}{\\partial w_g} =\\delta u s'(g)x^\\top. $$ At $u=2,g=0$ , the gate weights can receive a gradient proportional to $x$ , while the value weights receive zero through this channel. Across a batch, contributions from all tokens and downstream paths are summed; the one-channel calculation isolates only the local mechanism.\n7. Match parameter budgets before comparing widths Each SwiGLU hidden channel needs two input projections and shares in one down projection. For model width $D$ and hidden width $F$ , the three bias-free matrices contain:\n$$ \\underbrace{DF}_{W_u} +\\underbrace{DF}_{W_g} +\\underbrace{FD}_{W_d} =\\boxed{3DF} $$ weights.\nA conventional two-matrix MLP with hidden width $4D$ contains:\n$$ \\underbrace{D(4D)}_{W_1} +\\underbrace{(4D)D}_{W_2} =\\boxed{8D^2} $$ weights.\nTo match the two parameter budgets:\n$$ 3DF=8D^2 \\quad\\Longrightarrow\\quad \\boxed{F=\\frac{8D}{3}}. $$ This explains why a SwiGLU configuration often has a hidden width around $2.67D$ rather than $4D$ when parameter matching is intended. Each hidden channel pays for two input projections instead of one.\nFor Lab 3.9’s width $D=8$ :\n$$ \\frac{8D}{3}=\\frac{64}{3}=21\\tfrac13. $$ The lab rounds down to $F=21$ . Therefore:\nMLP calculation bias-free weights conventional GELU MLP, hidden 32 $2\\times8\\times32$ 512 SwiGLU, hidden 21 $3\\times8\\times21$ 504 The budgets are close but not identical because the ideal width is fractional and implementations must round, often to a hardware-friendly multiple.\nParameter matching is a controlled starting point, not proof of equal compute, memory traffic, training speed, or model quality. Matrix multiplication cost per token is related to these matrix sizes, but activation cost, kernels, hardware, biases, and training dynamics still matter.\n8. Place SwiGLU inside the pre-norm block The modern decoder block applies SwiGLU after attention and a second RMSNorm:\n$$ Z=X+A(N_1(X)), $$ $$ Y=Z+M(N_2(Z)). $$ Here $M$ is the SwiGLU MLP and $A$ includes causal attention with RoPE and GQA.\nattention write: X ----+------------------------------\u003e add ----\u003e Z | ^ +--\u003e RMSNorm --\u003e RoPE + GQA -----+ feedforward write: Z ----+------------------------------\u003e add ----\u003e Y | ^ +--\u003e RMSNorm --\u003e SwiGLU MLP -----+ The ordering matters. The MLP reads $Z$ , which already contains the attention update. It can therefore transform contextual information imported from earlier tokens even though the MLP itself is position-wise.\nRMSNorm supplies the same normalized row to both the value and gate projections. The learned weights decide what each projection reads, and the product creates the channel interaction. The residual addition then carries $Z$ forward alongside the MLP’s contribution; SwiGLU does not replace the residual stream.\nIn Lab 3.9’s miniature block, the SwiGLU matrices contain 504 of the 712 total parameters. That count is a shape check for this tiny configuration, not a claim that an MLP should always dominate a real model’s parameter budget.\n9. What the mechanism does not guarantee It is not a hard sparsity switch SiLU is smooth. Gates near zero can produce small but nonzero outputs, negative gates can produce negative activations, and positive gates can amplify. SwiGLU does not by itself enforce exact zeros or discrete routing.\nIt does not mix sequence positions The value projection, gate projection, elementwise product, and down projection all operate within each token. If an unchanged input row at position 3 is processed by a deterministic SwiGLU MLP, its output remains unchanged. Cross-token communication must come from attention or another position-mixing operation.\nA multiplicative gate does not guarantee better training The forward and gradient formulas describe what the layer can express and how local learning signals flow. They do not establish that SwiGLU improves a particular model over GELU or another gated variant. That requires controlled training with parameter and compute budgets made explicit.\nA zero activation is not a complete gradient diagnosis At $g=0,u\\ne0$ , the value derivative is zero but the gate derivative need not be. At $u=g=0$ , both local derivatives are zero. Elsewhere, upstream gradients and other network paths determine the actual parameter updates. Inspecting only the activation would miss those distinctions.\n10. Summary A conventional MLP applies an activation to one up-projected hidden tensor. SwiGLU computes separate value and gate projections and forms $H=U\\odot\\operatorname{SiLU}(G)$ . For one channel, $h=u\\,g\\sigma(g)$ . With $u=2,g=1$ , the output is approximately $1.462117$ . SiLU is not a probability gate. It can be zero, negative, between zero and one, or greater than one, allowing suppression, sign reversal, and amplification. Near $g=0$ , $h\\approx ug/2$ . Substituting the two linear projections exposes quadratic cross-feature interactions within a token. The value, gate, and hidden tensors $U,G,H$ all have shape $(B,T,F)$ ; the down projection restores $(B,T,D)$ . No sequence positions are mixed. The local derivatives are $\\partial h/\\partial u=s(g)$ and $\\partial h/\\partial g=u[\\sigma(g)+g\\sigma(g)(1-\\sigma(g))]$ . At $u=2,g=0$ , the output and value derivative are zero but the gate derivative is 1. At $u=g=0$ , both local derivatives vanish. Three bias-free SwiGLU matrices contain $3DF$ weights. Matching a conventional $D\\to4D\\to D$ MLP’s $8D^2$ weights gives $F=8D/3$ . At $D=8,F=21$ , SwiGLU has 504 weights, close to the conventional hidden-32 MLP’s 512. Parameter parity alone does not establish speed or quality parity. In a pre-norm decoder, SwiGLU transforms each row after attention. It can process imported context locally, but it cannot create new cross-token communication. 11. Exercises — reasoning only For $u=3$ and $g=1$ , calculate the SwiGLU channel output using $\\sigma(1)\\approx0.731059$ . How does it differ from a sigmoid GLU output with the same $u,g$ ? Holding $u=2$ , predict the output at $g=0$ , $g=-1$ , and $g=2$ . Which case suppresses, reverses, or amplifies the value? Why is $\\operatorname{SiLU}(0)=0$ even though $\\sigma(0)=1/2$ ? Why does this distinction matter when interpreting the gate? For large positive $g$ , why is $\\operatorname{SiLU}(g)\\approx g$ ? What does this imply about the possible magnitude of $h$ relative to $u$ ? Starting from $s(g)=g\\sigma(g)$ , derive $s'(g)=\\sigma(g)+g\\sigma(g)(1-\\sigma(g))$ . For $u=-3,g=0$ , calculate $h$ , $\\partial h/\\partial u$ , and $\\partial h/\\partial g$ . Does the gate retain a nonzero local derivative? For $u=g=0$ , calculate both local derivatives. Why is this different from the $u=2,g=0$ case? If $\\delta=\\partial L/\\partial h=0.5$ and $u=2,g=0$ , what are $\\partial L/\\partial u$ and $\\partial L/\\partial g$ ? For $B=2,T=5,D=16,F=42$ , write the shapes of $X,U,G,H,Y,W_u,W_g,W_d$ . Which operations mix hidden features, and which mix token positions? A model has $D=32$ and SwiGLU hidden width $F=85$ . Calculate its three-matrix bias-free parameter count. Compare it with a conventional MLP of hidden width $4D=128$ . What hidden width would exactly match the conventional MLP budget in exercise 10? How much of the discrepancy comes from rounding? Why would choosing SwiGLU hidden width $4D$ without adjusting anything else substantially increase the parameter count relative to a conventional $4D$ MLP? Suppose attention leaves row 3 unchanged and a deterministic SwiGLU MLP receives that same row. Can the MLP introduce a difference at row 3 by reading an edited row 2? What changes if attention first modifies row 3? 12. What comes next A complete decoder block now has two distinct ways to change a token:\nattention can import information from earlier positions; the SwiGLU MLP can transform information already present within each position. Both branches write into the same residual stream, and both are preceded by RMSNorm. That gives us a clean information-flow experiment: edit one token, record the residual stream after each addition, and ask where the edit first appears.\nThe decoder-block assembly note performs that trace. Its central test is whether the position-wise MLP can change a later token when attention is removed as a control.\nReading:\nShazeer, GLU Variants Improve Transformer (2020) — the SwiGLU transformer variant and controlled comparisons with other feedforward layers. Ramachandran, Zoph, and Le, Searching for Activation Functions (2017) — the Swish activation $x\\sigma(x)$ , closely related to SiLU used here. ","wordCount":"2518","inLanguage":"en","datePublished":"2026-11-30T00:06:00+05:30","dateModified":"2026-11-30T00:06:00+05:30","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/ml/2026-11-30-16-swiglu/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)" aria-label="Toggle theme">
 <svg id="moon" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 <svg id="sun" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button></div></div><ul id=menu></ul></nav></header><main class=main><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js onload='renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1}],throwOnError:!1})'></script><script type=module>
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
@@ -11,82 +11,386 @@
     host.replaceWith(pre);
   });
   mermaid.run({ querySelector: '.mermaid' });
-</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">SwiGLU — Let one feature control another</h1><div class=post-description>Follow the value and gate in a feed-forward channel, including its gradients and parameter cost.</div><div class=post-meta><span title='2026-11-30 00:06:00 +0530 +0530'>November 30, 2026</span>&nbsp;·&nbsp;2 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/ml/2026-11-30-16-swiglu.markdown rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#1-give-one-hidden-channel-two-inputs aria-label="1. Give one hidden channel two inputs">1. Give one hidden channel two inputs</a></li><li><a href=#2-count-the-projections-before-choosing-a-width aria-label="2. Count the projections before choosing a width">2. Count the projections before choosing a width</a></li><li><a href=#3-pause-at-a-silent-channel aria-label="3. Pause at a silent channel">3. Pause at a silent channel</a></li></ul></div></details></div><div class=post-content><p>The <a href=/blog/posts/ml/2026-11-30-15-rmsnorm/>RMSNorm note</a> ended with two features available in the same normalized token. How could a feed-forward layer make the contribution of one depend on the other?</p><h2 id=1-give-one-hidden-channel-two-inputs>1. Give one hidden channel two inputs<a hidden class=anchor aria-hidden=true href=#1-give-one-hidden-channel-two-inputs>#</a></h2><p>Suppose two learned projections of one token produce scalars
+</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">SwiGLU — Let one feature control another</h1><div class=post-description>Trace one value–gate channel, derive both local gradients, and match SwiGLU's parameter budget to a conventional transformer MLP.</div><div class=post-meta><span title='2026-11-30 00:06:00 +0530 +0530'>November 30, 2026</span>&nbsp;·&nbsp;12 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/ml/2026-11-30-16-swiglu.markdown rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#swiglu-let-one-feature-control-another aria-label="SwiGLU: Let One Feature Control Another">SwiGLU: Let One Feature Control Another</a><ul><li><a href=#1-start-with-a-conventional-feedforward-channel aria-label="1. Start with a conventional feedforward channel">1. Start with a conventional feedforward channel</a></li><li><a href=#2-calculate-one-channel-by-hand aria-label="2. Calculate one channel by hand">2. Calculate one channel by hand</a></li><li><a href=#3-why-the-silu-gate-is-not-a-probability aria-label="3. Why the SiLU gate is not a probability">3. Why the SiLU gate is not a probability</a></li><li><a href=#4-assemble-the-full-swiglu-mlp aria-label="4. Assemble the full SwiGLU MLP">4. Assemble the full SwiGLU MLP</a></li><li><a href=#5-differentiate-the-value-and-gate-paths aria-label="5. Differentiate the value and gate paths">5. Differentiate the value and gate paths</a></li><li><a href=#6-why-a-silent-channel-can-still-learn aria-label="6. Why a silent channel can still learn">6. Why a silent channel can still learn</a><ul><li><a href=#follow-the-gradients-one-step-farther aria-label="Follow the gradients one step farther">Follow the gradients one step farther</a></li></ul></li><li><a href=#7-match-parameter-budgets-before-comparing-widths aria-label="7. Match parameter budgets before comparing widths">7. Match parameter budgets before comparing widths</a></li><li><a href=#8-place-swiglu-inside-the-pre-norm-block aria-label="8. Place SwiGLU inside the pre-norm block">8. Place SwiGLU inside the pre-norm block</a></li><li><a href=#9-what-the-mechanism-does-not-guarantee aria-label="9. What the mechanism does not guarantee">9. What the mechanism does not guarantee</a><ul><li><a href=#it-is-not-a-hard-sparsity-switch aria-label="It is not a hard sparsity switch">It is not a hard sparsity switch</a></li><li><a href=#it-does-not-mix-sequence-positions aria-label="It does not mix sequence positions">It does not mix sequence positions</a></li><li><a href=#a-multiplicative-gate-does-not-guarantee-better-training aria-label="A multiplicative gate does not guarantee better training">A multiplicative gate does not guarantee better training</a></li><li><a href=#a-zero-activation-is-not-a-complete-gradient-diagnosis aria-label="A zero activation is not a complete gradient diagnosis">A zero activation is not a complete gradient diagnosis</a></li></ul></li><li><a href=#10-summary aria-label="10. Summary">10. Summary</a></li><li><a href=#11-exercises--reasoning-only aria-label="11. Exercises — reasoning only">11. Exercises — reasoning only</a></li><li><a href=#12-what-comes-next aria-label="12. What comes next">12. What comes next</a></li></ul></li></ul></div></details></div><div class=post-content><h1 id=swiglu-let-one-feature-control-another>SwiGLU: Let One Feature Control Another<a hidden class=anchor aria-hidden=true href=#swiglu-let-one-feature-control-another>#</a></h1><p>The <a href=/blog/posts/ml/2026-11-30-15-rmsnorm/>RMSNorm note</a> ended with several features available in the same normalized token. A conventional feedforward network projects those features into hidden channels and applies an activation to each channel. How could one projected feature instead control the contribution of another?</p><p><strong>SwiGLU creates two projections of the same token. One supplies a value, the other supplies a gate input, and their hidden channel is the product of the value with the gate&rsquo;s SiLU activation.</strong></p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>                         value projection ──► u ──────────┐
+</span></span><span style=display:flex><span>                                                          ├──► h = u · SiLU(g)
+</span></span><span style=display:flex><span>normalized token x ──┐                                    │
+</span></span><span style=display:flex><span>                     └─ gate projection ───► g ─► SiLU ───┘
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>many hidden channels h ──► down projection ──► residual-width output
+</span></span></code></pre></div><p>The central mechanism is a learned multiplicative interaction. It can suppress, preserve, reverse, or amplify a value. But the gate is not a probability, a zero output does not always imply zero gradients, and three projection matrices mean that a narrower hidden layer need not be cheaper.</p><p>We will calculate one channel forward and backward, assemble the full tensor shapes, match its parameter budget to a conventional MLP, and then locate the operation inside the pre-norm decoder block from <a href=/blog/posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block/>Lab 3.9</a>.</p><hr><h2 id=1-start-with-a-conventional-feedforward-channel>1. Start with a conventional feedforward channel<a hidden class=anchor aria-hidden=true href=#1-start-with-a-conventional-feedforward-channel>#</a></h2><p>A conventional transformer MLP often expands model width
+$D$
+to hidden width
+$F$
+, applies a nonlinearity, and projects back:</p>$$
+H=\phi(XW_1),\qquad Y=HW_2.
+$$<p>Here
+$\phi$
+might be GELU. Each pre-activation hidden coordinate is one learned projection followed by one activation:</p>$$
+h_j=\phi(xw_{1,j}).
+$$<p>The down projection then mixes those activated channels within the same token.</p><p>SwiGLU changes the construction of each hidden channel. Instead of one up projection, it computes two:</p>$$
+u=xw_u,\qquad g=xw_g.
+$$<p>Call
+$u$
+the <strong>value</strong> and
+$g$
+the <strong>gate input</strong>. The channel output is:</p>$$
+h=u\,\operatorname{SiLU}(g).
+$$<p>Both
+$u$
+and
+$g$
+depend on the same token representation, but they use different learned weights. The value supplies one factor; the nonlinear gate determines the other.</p><p>This does not mean a conventional MLP cannot learn feature interactions at all. It means SwiGLU makes a multiplicative interaction explicit inside every hidden channel.</p><hr><h2 id=2-calculate-one-channel-by-hand>2. Calculate one channel by hand<a hidden class=anchor aria-hidden=true href=#2-calculate-one-channel-by-hand>#</a></h2><p>Define the logistic sigmoid:</p>$$
+\sigma(g)=\frac{1}{1+e^{-g}}.
+$$<p>SiLU, also known in this form as Swish, is:</p>$$
+s(g)=\operatorname{SiLU}(g)=g\sigma(g).
+$$<p>One SwiGLU channel therefore computes:</p>$$
+h=u\,s(g).
+$$<p>Set the value to
+$u=2$
+and the gate input to
+$g=1$
+. Since:</p>$$
+\sigma(1)\approx0.731059,
+$$<p>the activated gate is:</p>$$
+s(1)=1\times0.731059=0.731059.
+$$<p>The channel emits:</p>$$
+h=2\times0.731059\approx1.462117.
+$$<p>Now hold
+$u=2$
+and change only the gate:</p><table><thead><tr><th style=text-align:right>gate
+$g$</th><th style=text-align:right>SiLU
+$s(g)$</th><th style=text-align:right>channel output
+$h=2s(g)$</th></tr></thead><tbody><tr><td style=text-align:right>$-2$</td><td style=text-align:right>$-0.238406$</td><td style=text-align:right>$-0.476812$</td></tr><tr><td style=text-align:right>$-1$</td><td style=text-align:right>$-0.268941$</td><td style=text-align:right>$-0.537883$</td></tr><tr><td style=text-align:right>$0$</td><td style=text-align:right>$0$</td><td style=text-align:right>$0$</td></tr><tr><td style=text-align:right>$1$</td><td style=text-align:right>$0.731059$</td><td style=text-align:right>$1.462117$</td></tr><tr><td style=text-align:right>$2$</td><td style=text-align:right>$1.761594$</td><td style=text-align:right>$3.523188$</td></tr></tbody></table><p>At
+$g=0$
+, the channel is silent. At
+$g=-1$
+, the positive value becomes a negative output. At
+$g=2$
+, the output magnitude exceeds the original value
+$u=2$
+.</p><p>These are not probabilities masquerading as outputs. They are signed hidden activations that the down projection can mix with every other channel.</p><hr><h2 id=3-why-the-silu-gate-is-not-a-probability>3. Why the SiLU gate is not a probability<a hidden class=anchor aria-hidden=true href=#3-why-the-silu-gate-is-not-a-probability>#</a></h2><p>A gated linear unit (GLU) in its basic sigmoid form computes:</p>$$
+h_{\mathrm{GLU}}=u\,\sigma(g).
+$$<p>Because
+$0<\sigma(g)<1$
+, that gate scales a value by a factor strictly between zero and one.</p><p>SwiGLU instead uses:</p>$$
+h_{\mathrm{SwiGLU}}=u\,g\sigma(g).
+$$<p>The additional factor
+$g$
+changes the range and the local behavior:</p><ul><li>For large positive
+$g$
+,
+$\sigma(g)\approx1$
+, so
+$s(g)\approx g$
+. The multiplier can exceed 1.</li><li>At
+$g=0$
+,
+$s(0)=0$
+even though
+$\sigma(0)=1/2$
+.</li><li>For some negative
+$g$
+,
+$s(g)$
+is negative. The multiplier can reverse the value&rsquo;s sign.</li><li>For large negative
+$g$
+,
+$g\sigma(g)$
+approaches 0 from below, so the channel is nearly suppressed.</li></ul><p>Calling
+$g$
+a “gate” describes its multiplicative role, not a hard open/closed switch and not a value constrained to
+$[0,1]$
+.</p><p>The product also explains the advertised feature interaction. Near
+$g=0$
+:</p>$$
+\sigma(g)=\frac12+\frac g4+O(g^3),
+$$<p>so:</p>$$
+s(g)=\frac g2+\frac{g^2}{4}+O(g^4).
+$$<p>For small gate inputs:</p>$$
+h=u\,s(g)\approx\frac12ug.
+$$<p>Substitute
+$u=w_u^\top x$
+and
+$g=w_g^\top x$
+:</p>$$
+h\approx\frac12(w_u^\top x)(w_g^\top x).
+$$<p>Expanding that product produces quadratic terms
+$x_i x_j$
+, including cross-terms between different input features. The full SiLU nonlinearity extends beyond this local approximation, but the approximation exposes the basic mechanism: <strong>two learned reads of the same token are multiplied together.</strong></p><hr><h2 id=4-assemble-the-full-swiglu-mlp>4. Assemble the full SwiGLU MLP<a hidden class=anchor aria-hidden=true href=#4-assemble-the-full-swiglu-mlp>#</a></h2><p>Let the normalized input be:</p>$$
+X\in\mathbb{R}^{B\times T\times D},
+$$<p>and choose hidden width
+$F$
+. The three bias-free matrices are:</p>$$
+W_u,W_g\in\mathbb{R}^{D\times F},
+\qquad
+W_d\in\mathbb{R}^{F\times D}.
+$$<p>The layer computes:</p>$$
+\boxed{
+U=XW_u,\qquad G=XW_g,\qquad
+H=U\odot s(G),\qquad Y=HW_d
+}.
+$$<p>The symbol
+$\odot$
+denotes elementwise multiplication, not another matrix multiplication. SiLU is applied independently to every entry of
+$G$
+.</p><p>The tensor shapes are:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>input X                         (B, T, D)
+</span></span><span style=display:flex><span>value U = X W_u                 (B, T, F)
+</span></span><span style=display:flex><span>gate G = X W_g                  (B, T, F)
+</span></span><span style=display:flex><span>activated gate SiLU(G)          (B, T, F)
+</span></span><span style=display:flex><span>hidden H = U ⊙ SiLU(G)          (B, T, F)
+</span></span><span style=display:flex><span>output Y = H W_d                (B, T, D)
+</span></span></code></pre></div><p>For the miniature in Lab 3.9,
+$D=8$
+and
+$F=21$
+. A single token therefore has:</p><ul><li>8 normalized input features;</li><li>21 value pre-activations;</li><li>21 gate pre-activations;</li><li>21 multiplicative hidden outputs;</li><li>8 output features after the down projection.</li></ul><p>A direct implementation mirrors the equations:</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-python data-lang=python><span style=display:flex><span>value <span style=color:#f92672>=</span> self<span style=color:#f92672>.</span>up(x)
+</span></span><span style=display:flex><span>gate <span style=color:#f92672>=</span> self<span style=color:#f92672>.</span>gate(x)
+</span></span><span style=display:flex><span>hidden <span style=color:#f92672>=</span> value <span style=color:#f92672>*</span> torch<span style=color:#f92672>.</span>nn<span style=color:#f92672>.</span>functional<span style=color:#f92672>.</span>silu(gate)
+</span></span><span style=display:flex><span>output <span style=color:#f92672>=</span> self<span style=color:#f92672>.</span>down(hidden)
+</span></span></code></pre></div><p>All operations are position-wise. Corresponding hidden channels interact because
+$u_j$
+multiplies
+$s(g_j)$
+, and the down projection mixes hidden channels within that token. No operation reads a different sequence position.</p><hr><h2 id=5-differentiate-the-value-and-gate-paths>5. Differentiate the value and gate paths<a hidden class=anchor aria-hidden=true href=#5-differentiate-the-value-and-gate-paths>#</a></h2><p>For one channel:</p>$$
+h=u\,s(g).
+$$<p>Treating
+$g$
+as fixed gives the value derivative:</p>$$
+\boxed{\frac{\partial h}{\partial u}=s(g)}.
+$$<p>For the gate path, use the product rule on
+$s(g)=g\sigma(g)$
+:</p>$$
+s'(g)=\sigma(g)+g\sigma'(g).
+$$<p>Since
+$\sigma'(g)=\sigma(g)(1-\sigma(g))$
+:</p>$$
+s'(g)=\sigma(g)+g\sigma(g)(1-\sigma(g)).
+$$<p>Therefore:</p>$$
+\boxed{
+\frac{\partial h}{\partial g}
+=u\left[\sigma(g)+g\sigma(g)(1-\sigma(g))\right]
+}.
+$$<p>For an upstream scalar loss
+$L$
+, let
+$\delta=\partial L/\partial h$
+. The chain rule gives:</p>$$
+\frac{\partial L}{\partial u}=\delta s(g),
+$$
+$$
+\frac{\partial L}{\partial g}
+=\delta u s'(g).
+$$<p>The two paths are not interchangeable. The value gradient is proportional to the activated gate, while the gate gradient is proportional to the value and the SiLU derivative.</p><p>Lab 3.9 sets
+$u=2$
+and uses upstream gradient
+$\delta=1$
+for each independently inspected channel:</p><table><thead><tr><th style=text-align:right>$g$</th><th style=text-align:right>output
+$h$</th><th style=text-align:right>$\partial h/\partial u=s(g)$</th><th style=text-align:right>$\partial h/\partial g=2s'(g)$</th></tr></thead><tbody><tr><td style=text-align:right>$-2$</td><td style=text-align:right>$-0.476812$</td><td style=text-align:right>$-0.238406$</td><td style=text-align:right>$-0.181568$</td></tr><tr><td style=text-align:right>$-1$</td><td style=text-align:right>$-0.537883$</td><td style=text-align:right>$-0.268941$</td><td style=text-align:right>$0.144659$</td></tr><tr><td style=text-align:right>$0$</td><td style=text-align:right>$0$</td><td style=text-align:right>$0$</td><td style=text-align:right>$1$</td></tr><tr><td style=text-align:right>$1$</td><td style=text-align:right>$1.462117$</td><td style=text-align:right>$0.731059$</td><td style=text-align:right>$1.855341$</td></tr><tr><td style=text-align:right>$2$</td><td style=text-align:right>$3.523188$</td><td style=text-align:right>$1.761594$</td><td style=text-align:right>$2.181568$</td></tr></tbody></table><p>These values follow from the derivatives above; they are not training measurements.</p><hr><h2 id=6-why-a-silent-channel-can-still-learn>6. Why a silent channel can still learn<a hidden class=anchor aria-hidden=true href=#6-why-a-silent-channel-can-still-learn>#</a></h2><p>Focus on
 $u=2$
 and
-$g=1$
-. Call
-$u$
-the value and
-$g$
-the gate input. Define the sigmoid
-$\sigma(g)=1/(1+e^{-g})$
-and the SiLU activation
-$s(g)=g\sigma(g)$
-. One SwiGLU channel emits
-$h=u\,s(g)$
-. Here
-$h$
-is about
-$1.462$
-. Keeping
-$u=2$
-and changing
-$g$
-to zero silences the channel. Changing
-$g$
-to
-$-1$
-gives about
-$-0.538$
-. A gate in this layer can reverse a sign or amplify a value. It need not be a probability. <a href=https://arxiv.org/abs/2002.05202>GLU Variants Improve Transformer</a></p><p>Now try the backward pass at
 $g=0$
-. The derivative with respect to the value is
-$s(0)=0$
-. The derivative with respect to the gate is
-$u\,s'(0)=2\times0.5=1$
-. Even with a silent output, the gate projection can learn to open on the next update.</p><h2 id=2-count-the-projections-before-choosing-a-width>2. Count the projections before choosing a width<a hidden class=anchor aria-hidden=true href=#2-count-the-projections-before-choosing-a-width>#</a></h2><p>Let
-$X$
-have shape
-$(T,d)$
-for
-$T$
-tokens of model width
-$d$
-, omitting the batch dimension. For hidden width
-$f$
-, two matrices
-$W_u,W_g$
-each of shape
-$(d,f)$
-project the same row. A third matrix
-$W_d$
-of shape
-$(f,d)$
-writes the mixed channels back into the residual width:</p>$$
-U=XW_u,\quad G=XW_g,\quad H=U\odot s(G),\quad Y=HW_d.
-$$<p>The product
-$\odot$
-multiplies corresponding entries.
+. The forward output is:</p>$$
+h=2s(0)=0.
+$$<p>The local value derivative is also zero:</p>$$
+\frac{\partial h}{\partial u}=s(0)=0.
+$$<p>But at zero:</p>$$
+\sigma(0)=\frac12,
+$$<p>and:</p>$$
+s'(0)=\sigma(0)+0\times\sigma'(0)=\frac12.
+$$<p>Thus:</p>$$
+\frac{\partial h}{\partial g}
+=u s'(0)=2\times\frac12=1.
+$$<p>With a nonzero upstream gradient
+$\delta$
+, the gate projection receives a nonzero learning signal even though the channel currently emits zero. An update can move
+$g$
+away from zero and open or further reverse the channel.</p><p>The precise statement is:</p><p><strong>A zero output caused by
+$g=0$
+silences the local value path, but not necessarily the gate path.</strong></p><p>It is not a universal claim that every silent SwiGLU channel can learn. If
+$u=0$
+and
+$g=0$
+simultaneously:</p>$$
+h=0,\qquad
+\frac{\partial h}{\partial u}=0,\qquad
+\frac{\partial h}{\partial g}=0.
+$$<p>Both local derivatives vanish in that case. A zero upstream
+$\delta$
+would also silence both gradients regardless of the local derivatives.</p><h3 id=follow-the-gradients-one-step-farther>Follow the gradients one step farther<a hidden class=anchor aria-hidden=true href=#follow-the-gradients-one-step-farther>#</a></h3><p>For a single token row
+$x$
+, the channel pre-activations are:</p>$$
+u=xw_u,\qquad g=xw_g.
+$$<p>Consequently:</p>$$
+\frac{\partial L}{\partial w_u}
+=\delta s(g)x^\top,
+$$
+$$
+\frac{\partial L}{\partial w_g}
+=\delta u s'(g)x^\top.
+$$<p>At
+$u=2,g=0$
+, the gate weights can receive a gradient proportional to
+$x$
+, while the value weights receive zero through this channel. Across a batch, contributions from all tokens and downstream paths are summed; the one-channel calculation isolates only the local mechanism.</p><hr><h2 id=7-match-parameter-budgets-before-comparing-widths>7. Match parameter budgets before comparing widths<a hidden class=anchor aria-hidden=true href=#7-match-parameter-budgets-before-comparing-widths>#</a></h2><p>Each SwiGLU hidden channel needs two input projections and shares in one down projection. For model width
+$D$
+and hidden width
+$F$
+, the three bias-free matrices contain:</p>$$
+\underbrace{DF}_{W_u}
++\underbrace{DF}_{W_g}
++\underbrace{FD}_{W_d}
+=\boxed{3DF}
+$$<p>weights.</p><p>A conventional two-matrix MLP with hidden width
+$4D$
+contains:</p>$$
+\underbrace{D(4D)}_{W_1}
++\underbrace{(4D)D}_{W_2}
+=\boxed{8D^2}
+$$<p>weights.</p><p>To match the two parameter budgets:</p>$$
+3DF=8D^2
+\quad\Longrightarrow\quad
+\boxed{F=\frac{8D}{3}}.
+$$<p>This explains why a SwiGLU configuration often has a hidden width around
+$2.67D$
+rather than
+$4D$
+when parameter matching is intended. Each hidden channel pays for two input projections instead of one.</p><p>For Lab 3.9&rsquo;s width
+$D=8$
+:</p>$$
+\frac{8D}{3}=\frac{64}{3}=21\tfrac13.
+$$<p>The lab rounds down to
+$F=21$
+. Therefore:</p><table><thead><tr><th>MLP</th><th>calculation</th><th style=text-align:right>bias-free weights</th></tr></thead><tbody><tr><td>conventional GELU MLP, hidden 32</td><td>$2\times8\times32$</td><td style=text-align:right>512</td></tr><tr><td>SwiGLU, hidden 21</td><td>$3\times8\times21$</td><td style=text-align:right>504</td></tr></tbody></table><p>The budgets are close but not identical because the ideal width is fractional and implementations must round, often to a hardware-friendly multiple.</p><p>Parameter matching is a controlled starting point, not proof of equal compute, memory traffic, training speed, or model quality. Matrix multiplication cost per token is related to these matrix sizes, but activation cost, kernels, hardware, biases, and training dynamics still matter.</p><hr><h2 id=8-place-swiglu-inside-the-pre-norm-block>8. Place SwiGLU inside the pre-norm block<a hidden class=anchor aria-hidden=true href=#8-place-swiglu-inside-the-pre-norm-block>#</a></h2><p>The modern decoder block applies SwiGLU after attention and a second RMSNorm:</p>$$
+Z=X+A(N_1(X)),
+$$
+$$
+Y=Z+M(N_2(Z)).
+$$<p>Here
+$M$
+is the SwiGLU MLP and
+$A$
+includes causal attention with RoPE and GQA.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>attention write:
+</span></span><span style=display:flex><span>X ----+------------------------------&gt; add ----&gt; Z
+</span></span><span style=display:flex><span>      |                                ^
+</span></span><span style=display:flex><span>      +--&gt; RMSNorm --&gt; RoPE + GQA -----+
+</span></span><span style=display:flex><span>
+</span></span><span style=display:flex><span>feedforward write:
+</span></span><span style=display:flex><span>Z ----+------------------------------&gt; add ----&gt; Y
+</span></span><span style=display:flex><span>      |                                ^
+</span></span><span style=display:flex><span>      +--&gt; RMSNorm --&gt; SwiGLU MLP -----+
+</span></span></code></pre></div><p>The ordering matters. The MLP reads
+$Z$
+, which already contains the attention update. It can therefore transform contextual information imported from earlier tokens even though the MLP itself is position-wise.</p><p>RMSNorm supplies the same normalized row to both the value and gate projections. The learned weights decide what each projection reads, and the product creates the channel interaction. The residual addition then carries
+$Z$
+forward alongside the MLP&rsquo;s contribution; SwiGLU does not replace the residual stream.</p><p>In Lab 3.9&rsquo;s miniature block, the SwiGLU matrices contain 504 of the 712 total parameters. That count is a shape check for this tiny configuration, not a claim that an MLP should always dominate a real model&rsquo;s parameter budget.</p><hr><h2 id=9-what-the-mechanism-does-not-guarantee>9. What the mechanism does not guarantee<a hidden class=anchor aria-hidden=true href=#9-what-the-mechanism-does-not-guarantee>#</a></h2><h3 id=it-is-not-a-hard-sparsity-switch>It is not a hard sparsity switch<a hidden class=anchor aria-hidden=true href=#it-is-not-a-hard-sparsity-switch>#</a></h3><p>SiLU is smooth. Gates near zero can produce small but nonzero outputs, negative gates can produce negative activations, and positive gates can amplify. SwiGLU does not by itself enforce exact zeros or discrete routing.</p><h3 id=it-does-not-mix-sequence-positions>It does not mix sequence positions<a hidden class=anchor aria-hidden=true href=#it-does-not-mix-sequence-positions>#</a></h3><p>The value projection, gate projection, elementwise product, and down projection all operate within each token. If an unchanged input row at position 3 is processed by a deterministic SwiGLU MLP, its output remains unchanged. Cross-token communication must come from attention or another position-mixing operation.</p><h3 id=a-multiplicative-gate-does-not-guarantee-better-training>A multiplicative gate does not guarantee better training<a hidden class=anchor aria-hidden=true href=#a-multiplicative-gate-does-not-guarantee-better-training>#</a></h3><p>The forward and gradient formulas describe what the layer can express and how local learning signals flow. They do not establish that SwiGLU improves a particular model over GELU or another gated variant. That requires controlled training with parameter and compute budgets made explicit.</p><h3 id=a-zero-activation-is-not-a-complete-gradient-diagnosis>A zero activation is not a complete gradient diagnosis<a hidden class=anchor aria-hidden=true href=#a-zero-activation-is-not-a-complete-gradient-diagnosis>#</a></h3><p>At
+$g=0,u\ne0$
+, the value derivative is zero but the gate derivative need not be. At
+$u=g=0$
+, both local derivatives are zero. Elsewhere, upstream gradients and other network paths determine the actual parameter updates. Inspecting only the activation would miss those distinctions.</p><hr><h2 id=10-summary>10. Summary<a hidden class=anchor aria-hidden=true href=#10-summary>#</a></h2><ul><li>A conventional MLP applies an activation to one up-projected hidden tensor. SwiGLU computes separate value and gate projections and forms
+$H=U\odot\operatorname{SiLU}(G)$
+.</li><li>For one channel,
+$h=u\,g\sigma(g)$
+. With
+$u=2,g=1$
+, the output is approximately
+$1.462117$
+.</li><li>SiLU is not a probability gate. It can be zero, negative, between zero and one, or greater than one, allowing suppression, sign reversal, and amplification.</li><li>Near
+$g=0$
+,
+$h\approx ug/2$
+. Substituting the two linear projections exposes quadratic cross-feature interactions within a token.</li><li>The value, gate, and hidden tensors
 $U,G,H$
 all have shape
-$(T,f)$
+$(B,T,F)$
+; the down projection restores
+$(B,T,D)$
+. No sequence positions are mixed.</li><li>The local derivatives are
+$\partial h/\partial u=s(g)$
 and
-$Y$
-has shape
-$(T,d)$
-. No row reads another row during this operation.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>               up projection  ---- value ----+
-</span></span><span style=display:flex><span>one token ----+                              multiply --&gt; down projection
-</span></span><span style=display:flex><span>               gate projection ---- SiLU ----+
-</span></span></code></pre></div><p>The three bias-free matrices contain
-$3df$
-weights. A conventional two-matrix MLP of hidden width
-$4d$
-contains
-$8d^2$
-. Matching their budgets gives
-$f=8d/3$
-before rounding. That arithmetic explains why a gated MLP in a configuration file can look narrower while costing about as much.</p><h2 id=3-pause-at-a-silent-channel>3. Pause at a silent channel<a hidden class=anchor aria-hidden=true href=#3-pause-at-a-silent-channel>#</a></h2><p><a href=/blog/posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block/>Lab 3.9</a> plots the two local derivatives. Predict the central point on each curve before revealing it. A complete decoder block now has two ways to change a token: attention can import information from earlier positions, and this MLP can transform information already present locally. How would you test that distinction once both branches share a residual stream?</p></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/ml/>Ml</a></li><li><a href=https://sankethbk.github.io/blog/tags/transformers/>Transformers</a></li><li><a href=https://sankethbk.github.io/blog/tags/swiglu/>Swiglu</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
+$\partial h/\partial g=u[\sigma(g)+g\sigma(g)(1-\sigma(g))]$
+.</li><li>At
+$u=2,g=0$
+, the output and value derivative are zero but the gate derivative is 1. At
+$u=g=0$
+, both local derivatives vanish.</li><li>Three bias-free SwiGLU matrices contain
+$3DF$
+weights. Matching a conventional
+$D\to4D\to D$
+MLP&rsquo;s
+$8D^2$
+weights gives
+$F=8D/3$
+.</li><li>At
+$D=8,F=21$
+, SwiGLU has 504 weights, close to the conventional hidden-32 MLP&rsquo;s 512. Parameter parity alone does not establish speed or quality parity.</li><li>In a pre-norm decoder, SwiGLU transforms each row after attention. It can process imported context locally, but it cannot create new cross-token communication.</li></ul><hr><h2 id=11-exercises--reasoning-only>11. Exercises — reasoning only<a hidden class=anchor aria-hidden=true href=#11-exercises--reasoning-only>#</a></h2><ol><li>For
+$u=3$
+and
+$g=1$
+, calculate the SwiGLU channel output using
+$\sigma(1)\approx0.731059$
+. How does it differ from a sigmoid GLU output with the same
+$u,g$
+?</li><li>Holding
+$u=2$
+, predict the output at
+$g=0$
+,
+$g=-1$
+, and
+$g=2$
+. Which case suppresses, reverses, or amplifies the value?</li><li>Why is
+$\operatorname{SiLU}(0)=0$
+even though
+$\sigma(0)=1/2$
+? Why does this distinction matter when interpreting the gate?</li><li>For large positive
+$g$
+, why is
+$\operatorname{SiLU}(g)\approx g$
+? What does this imply about the possible magnitude of
+$h$
+relative to
+$u$
+?</li><li>Starting from
+$s(g)=g\sigma(g)$
+, derive
+$s'(g)=\sigma(g)+g\sigma(g)(1-\sigma(g))$
+.</li><li>For
+$u=-3,g=0$
+, calculate
+$h$
+,
+$\partial h/\partial u$
+, and
+$\partial h/\partial g$
+. Does the gate retain a nonzero local derivative?</li><li>For
+$u=g=0$
+, calculate both local derivatives. Why is this different from the
+$u=2,g=0$
+case?</li><li>If
+$\delta=\partial L/\partial h=0.5$
+and
+$u=2,g=0$
+, what are
+$\partial L/\partial u$
+and
+$\partial L/\partial g$
+?</li><li>For
+$B=2,T=5,D=16,F=42$
+, write the shapes of
+$X,U,G,H,Y,W_u,W_g,W_d$
+. Which operations mix hidden features, and which mix token positions?</li><li>A model has
+$D=32$
+and SwiGLU hidden width
+$F=85$
+. Calculate its three-matrix bias-free parameter count. Compare it with a conventional MLP of hidden width
+$4D=128$
+.</li><li>What hidden width would exactly match the conventional MLP budget in exercise 10? How much of the discrepancy comes from rounding?</li><li>Why would choosing SwiGLU hidden width
+$4D$
+without adjusting anything else substantially increase the parameter count relative to a conventional
+$4D$
+MLP?</li><li>Suppose attention leaves row 3 unchanged and a deterministic SwiGLU MLP receives that same row. Can the MLP introduce a difference at row 3 by reading an edited row 2? What changes if attention first modifies row 3?</li></ol><hr><h2 id=12-what-comes-next>12. What comes next<a hidden class=anchor aria-hidden=true href=#12-what-comes-next>#</a></h2><p>A complete decoder block now has two distinct ways to change a token:</p><ul><li>attention can import information from earlier positions;</li><li>the SwiGLU MLP can transform information already present within each position.</li></ul><p>Both branches write into the same residual stream, and both are preceded by RMSNorm. That gives us a clean information-flow experiment: edit one token, record the residual stream after each addition, and ask where the edit first appears.</p><p>The <a href=/blog/posts/ml/2026-11-30-17-assembling-a-decoder-block/>decoder-block assembly note</a> performs that trace. Its central test is whether the position-wise MLP can change a later token when attention is removed as a control.</p><p><strong>Reading:</strong></p><ul><li>Shazeer, <a href=https://arxiv.org/abs/2002.05202><em>GLU Variants Improve Transformer</em></a> (2020) — the SwiGLU transformer variant and controlled comparisons with other feedforward layers.</li><li>Ramachandran, Zoph, and Le, <a href=https://arxiv.org/abs/1710.05941><em>Searching for Activation Functions</em></a> (2017) — the Swish activation
+$x\sigma(x)$
+, closely related to SiLU used here.</li></ul></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/ml/>Ml</a></li><li><a href=https://sankethbk.github.io/blog/tags/transformers/>Transformers</a></li><li><a href=https://sankethbk.github.io/blog/tags/swiglu/>Swiglu</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
 <span>Powered by
 <a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
 <a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z"/></svg>
