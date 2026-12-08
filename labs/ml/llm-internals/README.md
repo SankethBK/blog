@@ -10,8 +10,7 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.3 | [Decoding and KV caching](03_decoding_one_checkpoint.ipynb) | Which choices change generated text, and which only reduce computation? Compare temperature, top-p, greedy and sampled forks, verify cached attention and logits at every step, and test sliding-window invalidation. | [Lab 3.3](../../../content/posts/ml/labs/2026-11-24-lab-3-3-decoding/index.md) |
 | 3.4 | [From text to GPT-2 logits](04_gpt2_from_text_to_logits.ipynb) | Can the same computation graph reproduce GPT-2 end to end? Learn byte-pair merges, inspect real tokenization, derive the parameter count, map the checkpoint, and compare every block boundary and logit. | [Lab 3.4](../../../content/posts/ml/labs/2026-11-24-lab-3-4-gpt2-from-text-to-logits/index.md) |
 | 3.5 | [One GPT training update](05_one_gpt_training_update.ipynb) | Can we account for one update and then predict a trajectory? Verify unequal-microbatch gradients, clipping, and one AdamW coordinate; train a shared base; compare schedules and a gradient-spike fork. | [Lab 3.5](../../../content/posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update/index.md) |
-| 3.10 | [How does a pretrained model adapt?](10_full_fine_tuning.ipynb) | What changes when every parameter can move? | [Lab 3.10](../../../content/posts/ml/labs/2026-11-24-lab-3-10-full-fine-tuning/index.md) |
-| 3.11 | [Can a rank-four adapter learn the same task?](11_lora.ipynb) | How far can low-rank QKV updates go? | [Lab 3.11](../../../content/posts/ml/labs/2026-11-24-lab-3-11-lora/index.md) |
+| 3.6 | [Full fine-tuning versus LoRA](06_full_finetuning_vs_lora.ipynb) | Can a low-rank adapter match full tuning on the same task? Compare controlled training and retention curves, ranks 1/4/16, post-hoc SVD compression, and measured AdamW state. | [Lab 3.6](../../../content/posts/ml/labs/2026-11-24-lab-3-6-full-finetuning-vs-lora/index.md) |
 | 3.12 | [Which expert gets the token and the gradient?](12_mixture_of_experts.ipynb) | Which experts receive tokens and gradients? | [Lab 3.12](../../../content/posts/ml/labs/2026-11-24-lab-3-12-mixture-of-experts/index.md) |
 | 3.16 | [Rotary positions](16_rotary_positions.ipynb) | Which position edits preserve attention scores? | [Lab 3.16](../../../content/posts/ml/labs/2026-11-30-lab-3-16-rotary-positions/index.md) |
 | 3.17 | [Grouped queries](17_grouped_queries.ipynb) | Can four query heads read two cached KV heads? | [Lab 3.17](../../../content/posts/ml/labs/2026-11-30-lab-3-17-grouped-queries/index.md) |
@@ -31,9 +30,11 @@ Lab 3.4 combines tokenization, architecture, and checkpoint parity into one end-
 
 Lab 3.5 combines dense training, one-update accounting, learning-rate schedules, and gradient clipping. `figures/lab35/` contains the one-update check, memorization and base-training curves, schedule comparison, and spike ratios. `checkpoints/lab35/` contains the update, schedule, and spike measurements plus `dense_base.npz`, the shared starting weights for later adaptation labs. The former standalone Labs 3.9 and 3.13–3.15 alias to this combined lab.
 
-Labs 3.10–3.12 and 3.16–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
+Lab 3.6 combines full fine-tuning and LoRA into one controlled adaptation experiment. `figures/lab36/` contains training-distribution and held-out curves, the update spectrum, rank sweep, and optimizer-memory comparison. `checkpoints/lab36/` contains full-tuned weights, adapter weights for ranks 1, 4, and 16, learned deltas, original-case retention probes, post-hoc compression measurements, and their manifest. The former standalone Labs 3.10 and 3.11 alias to this combined lab.
 
-Lab 3.5 trains the small Shakespeare base. Labs 3.10 and 3.11 compare full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.5 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
+Labs 3.12 and 3.16–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
+
+Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.5 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
 
 ## Run it
 
@@ -98,6 +99,15 @@ python scripts/nb2post.py labs/ml/llm-internals/05_one_gpt_training_update.ipynb
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-5-one-gpt-training-update \
     --title "Lab 3.5: What Actually Happens in One GPT Training Update?" \
     --date 2026-11-24 --tags ml,lab,training,adamw,gradient-clipping,learning-rate,llm
+```
+
+For Lab 3.6, run:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/06_full_finetuning_vs_lora.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-6-full-finetuning-vs-lora \
+    --title "Lab 3.6: Can a Low-Rank Adapter Match Full Fine-Tuning?" \
+    --date 2026-11-24 --tags ml,lab,fine-tuning,lora,transformer,llm
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,

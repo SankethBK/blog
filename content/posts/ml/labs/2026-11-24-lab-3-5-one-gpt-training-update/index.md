@@ -522,7 +522,7 @@ The boundaries are important:
 - The next-batch spike comparison combines changed weights with changed optimizer moments. Isolating memory alone would require restoring identical weights before that backward pass while preserving the different moments.
 - The saved `dense_base.npz` contains model weights and measured traces, not a complete exact-resume optimizer checkpoint. The schedule and spike experiments intentionally start new optimizer state.
 
-We now have a common trained starting point and a precise account of an update. That makes a controlled adaptation question possible: should every parameter receive those updates, or can a low-rank adapter learn the same task while the base remains frozen? The [full fine-tuning lab](/posts/ml/labs/2026-11-24-lab-3-10-full-fine-tuning/) and its LoRA comparison pick up that question.
+We now have a common trained starting point and a precise account of an update. That makes a controlled adaptation question possible: should every parameter receive those updates, or can a low-rank adapter learn the same task while the base remains frozen? [Lab 3.6](/posts/ml/labs/2026-11-24-lab-3-6-full-finetuning-vs-lora/) picks up that question in one controlled full-tuning and LoRA comparison.
 
 **Reading:**
 1. Our [AdamW note](/posts/ml/2026-11-24-9-adamw/) — moment estimates, bias correction, decoupled decay, and optimizer checkpoint state.

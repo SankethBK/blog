@@ -1,0 +1,326 @@
+[
+  {
+    "name": "full_tune",
+    "step": null,
+    "time": "2026-12-08 17:42:30",
+    "metrics": {},
+    "arrays": {
+      "steps": [
+        7
+      ],
+      "train": [
+        7
+      ],
+      "held": [
+        7
+      ],
+      "original": [],
+      "trainable": [],
+      "gradient_bytes": [],
+      "moment_bytes": [],
+      "step_bytes": [],
+      "state_bytes": [],
+      "singular_values": [
+        32
+      ],
+      "energy": [
+        32
+      ],
+      "delta_qkv": [
+        96,
+        32
+      ],
+      "wte.weight": [
+        65,
+        32
+      ],
+      "wpe.weight": [
+        32,
+        32
+      ],
+      "h.0.ln_1.weight": [
+        32
+      ],
+      "h.0.ln_1.bias": [
+        32
+      ],
+      "h.0.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.bias": [
+        96
+      ],
+      "h.0.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.0.attn.c_proj.bias": [
+        32
+      ],
+      "h.0.ln_2.weight": [
+        32
+      ],
+      "h.0.ln_2.bias": [
+        32
+      ],
+      "h.0.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.0.mlp.c_fc.bias": [
+        128
+      ],
+      "h.0.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.0.mlp.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_1.weight": [
+        32
+      ],
+      "h.1.ln_1.bias": [
+        32
+      ],
+      "h.1.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.1.attn.c_attn.bias": [
+        96
+      ],
+      "h.1.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.1.attn.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_2.weight": [
+        32
+      ],
+      "h.1.ln_2.bias": [
+        32
+      ],
+      "h.1.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.c_proj.bias": [
+        32
+      ],
+      "ln_f.weight": [
+        32
+      ],
+      "ln_f.bias": [
+        32
+      ]
+    }
+  },
+  {
+    "name": "lora_rank1",
+    "step": null,
+    "time": "2026-12-08 17:42:30",
+    "metrics": {},
+    "arrays": {
+      "rank": [],
+      "steps": [
+        7
+      ],
+      "train": [
+        7
+      ],
+      "held": [
+        7
+      ],
+      "original": [],
+      "trainable": [],
+      "gradient_bytes": [],
+      "moment_bytes": [],
+      "step_bytes": [],
+      "state_bytes": [],
+      "delta_qkv0": [
+        96,
+        32
+      ],
+      "delta_qkv1": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.A.weight": [
+        1,
+        32
+      ],
+      "h.0.attn.c_attn.B.weight": [
+        96,
+        1
+      ],
+      "h.1.attn.c_attn.A.weight": [
+        1,
+        32
+      ],
+      "h.1.attn.c_attn.B.weight": [
+        96,
+        1
+      ]
+    }
+  },
+  {
+    "name": "lora_rank4",
+    "step": null,
+    "time": "2026-12-08 17:42:30",
+    "metrics": {},
+    "arrays": {
+      "rank": [],
+      "steps": [
+        7
+      ],
+      "train": [
+        7
+      ],
+      "held": [
+        7
+      ],
+      "original": [],
+      "trainable": [],
+      "gradient_bytes": [],
+      "moment_bytes": [],
+      "step_bytes": [],
+      "state_bytes": [],
+      "delta_qkv0": [
+        96,
+        32
+      ],
+      "delta_qkv1": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.A.weight": [
+        4,
+        32
+      ],
+      "h.0.attn.c_attn.B.weight": [
+        96,
+        4
+      ],
+      "h.1.attn.c_attn.A.weight": [
+        4,
+        32
+      ],
+      "h.1.attn.c_attn.B.weight": [
+        96,
+        4
+      ]
+    }
+  },
+  {
+    "name": "lora_rank16",
+    "step": null,
+    "time": "2026-12-08 17:42:30",
+    "metrics": {},
+    "arrays": {
+      "rank": [],
+      "steps": [
+        7
+      ],
+      "train": [
+        7
+      ],
+      "held": [
+        7
+      ],
+      "original": [],
+      "trainable": [],
+      "gradient_bytes": [],
+      "moment_bytes": [],
+      "step_bytes": [],
+      "state_bytes": [],
+      "delta_qkv0": [
+        96,
+        32
+      ],
+      "delta_qkv1": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.A.weight": [
+        16,
+        32
+      ],
+      "h.0.attn.c_attn.B.weight": [
+        96,
+        16
+      ],
+      "h.1.attn.c_attn.A.weight": [
+        16,
+        32
+      ],
+      "h.1.attn.c_attn.B.weight": [
+        96,
+        16
+      ]
+    }
+  },
+  {
+    "name": "comparison",
+    "step": null,
+    "time": "2026-12-08 17:42:30",
+    "metrics": {},
+    "arrays": {
+      "ranks": [
+        3
+      ],
+      "steps": [
+        7
+      ],
+      "full_train": [
+        7
+      ],
+      "full_held": [
+        7
+      ],
+      "lora_train": [
+        3,
+        7
+      ],
+      "lora_held": [
+        3,
+        7
+      ],
+      "original_scores": [
+        4
+      ],
+      "trainable": [
+        4
+      ],
+      "gradient_bytes": [
+        4
+      ],
+      "moment_bytes": [
+        4
+      ],
+      "step_bytes": [
+        4
+      ],
+      "state_bytes": [
+        4
+      ],
+      "compressed_train": [],
+      "compressed_held": [],
+      "compressed_original": [],
+      "full_rank4_energy": [],
+      "full_singular_values": [
+        32
+      ]
+    }
+  }
+]
