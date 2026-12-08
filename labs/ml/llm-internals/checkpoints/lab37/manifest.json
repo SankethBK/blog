@@ -1,0 +1,449 @@
+[
+  {
+    "name": "routing_comparison",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficients": [
+        4
+      ],
+      "steps": [
+        7
+      ],
+      "scores": [
+        4,
+        7
+      ],
+      "balances": [
+        4,
+        7
+      ],
+      "counts": [
+        4,
+        7,
+        4
+      ],
+      "probabilities": [
+        4,
+        7,
+        4
+      ],
+      "active": [
+        4,
+        7
+      ],
+      "dense_initial_loss": [],
+      "moe_initial_loss": [],
+      "total_parameters": [],
+      "trainable_parameters": [],
+      "active_parameters": []
+    }
+  },
+  {
+    "name": "moe_coeff_0p0",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficient": [],
+      "steps": [
+        7
+      ],
+      "scores": [
+        7
+      ],
+      "balances": [
+        7
+      ],
+      "counts": [
+        7,
+        4
+      ],
+      "probabilities": [
+        7,
+        4
+      ],
+      "active": [
+        7
+      ],
+      "h.1.mlp.experts.0.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.0.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.router.weight": [
+        4,
+        32
+      ],
+      "h.1.mlp.router.bias": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "moe_coeff_0p01",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficient": [],
+      "steps": [
+        7
+      ],
+      "scores": [
+        7
+      ],
+      "balances": [
+        7
+      ],
+      "counts": [
+        7,
+        4
+      ],
+      "probabilities": [
+        7,
+        4
+      ],
+      "active": [
+        7
+      ],
+      "h.1.mlp.experts.0.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.0.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.router.weight": [
+        4,
+        32
+      ],
+      "h.1.mlp.router.bias": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "moe_coeff_0p1",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficient": [],
+      "steps": [
+        7
+      ],
+      "scores": [
+        7
+      ],
+      "balances": [
+        7
+      ],
+      "counts": [
+        7,
+        4
+      ],
+      "probabilities": [
+        7,
+        4
+      ],
+      "active": [
+        7
+      ],
+      "h.1.mlp.experts.0.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.0.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.router.weight": [
+        4,
+        32
+      ],
+      "h.1.mlp.router.bias": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "moe_coeff_1p0",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficient": [],
+      "steps": [
+        7
+      ],
+      "scores": [
+        7
+      ],
+      "balances": [
+        7
+      ],
+      "counts": [
+        7,
+        4
+      ],
+      "probabilities": [
+        7,
+        4
+      ],
+      "active": [
+        7
+      ],
+      "h.1.mlp.experts.0.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.0.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.0.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.1.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.1.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.2.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.2.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.experts.3.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.experts.3.c_proj.bias": [
+        32
+      ],
+      "h.1.mlp.router.weight": [
+        4,
+        32
+      ],
+      "h.1.mlp.router.bias": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "specialization",
+    "step": null,
+    "time": "2026-12-08 17:59:04",
+    "metrics": {},
+    "arrays": {
+      "coefficient": [],
+      "char_route": [
+        4,
+        65
+      ],
+      "top_indices": [
+        12
+      ],
+      "top_counts": [
+        4,
+        12
+      ],
+      "top_fraction": [
+        4,
+        12
+      ],
+      "normal_loss": [],
+      "permutation_losses": [
+        8
+      ],
+      "output_rms": [
+        4,
+        4
+      ],
+      "expert_delta_norms": [
+        4
+      ],
+      "alphabet": [
+        65
+      ]
+    }
+  }
+]

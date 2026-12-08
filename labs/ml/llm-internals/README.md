@@ -11,7 +11,7 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.4 | [From text to GPT-2 logits](04_gpt2_from_text_to_logits.ipynb) | Can the same computation graph reproduce GPT-2 end to end? Learn byte-pair merges, inspect real tokenization, derive the parameter count, map the checkpoint, and compare every block boundary and logit. | [Lab 3.4](../../../content/posts/ml/labs/2026-11-24-lab-3-4-gpt2-from-text-to-logits/index.md) |
 | 3.5 | [One GPT training update](05_one_gpt_training_update.ipynb) | Can we account for one update and then predict a trajectory? Verify unequal-microbatch gradients, clipping, and one AdamW coordinate; train a shared base; compare schedules and a gradient-spike fork. | [Lab 3.5](../../../content/posts/ml/labs/2026-11-24-lab-3-5-one-gpt-training-update/index.md) |
 | 3.6 | [Full fine-tuning versus LoRA](06_full_finetuning_vs_lora.ipynb) | Can a low-rank adapter match full tuning on the same task? Compare controlled training and retention curves, ranks 1/4/16, post-hoc SVD compression, and measured AdamW state. | [Lab 3.6](../../../content/posts/ml/labs/2026-11-24-lab-3-6-full-finetuning-vs-lora/index.md) |
-| 3.12 | [Which expert gets the token and the gradient?](12_mixture_of_experts.ipynb) | Which experts receive tokens and gradients? | [Lab 3.12](../../../content/posts/ml/labs/2026-11-24-lab-3-12-mixture-of-experts/index.md) |
+| 3.7 | [Mixture of Experts](07_mixture_of_experts.ipynb) | Where do tokens and gradients go? Trace top-one dispatch, compare balancing coefficients, test collapse and load preservation, and lesion token–expert assignments to probe specialization. | [Lab 3.7](../../../content/posts/ml/labs/2026-11-24-lab-3-7-mixture-of-experts/index.md) |
 | 3.16 | [Rotary positions](16_rotary_positions.ipynb) | Which position edits preserve attention scores? | [Lab 3.16](../../../content/posts/ml/labs/2026-11-30-lab-3-16-rotary-positions/index.md) |
 | 3.17 | [Grouped queries](17_grouped_queries.ipynb) | Can four query heads read two cached KV heads? | [Lab 3.17](../../../content/posts/ml/labs/2026-11-30-lab-3-17-grouped-queries/index.md) |
 | 3.18 | [RMSNorm](18_rmsnorm.ipynb) | Which edits survive normalization? | [Lab 3.18](../../../content/posts/ml/labs/2026-11-30-lab-3-18-rmsnorm/index.md) |
@@ -32,9 +32,11 @@ Lab 3.5 combines dense training, one-update accounting, learning-rate schedules,
 
 Lab 3.6 combines full fine-tuning and LoRA into one controlled adaptation experiment. `figures/lab36/` contains training-distribution and held-out curves, the update spectrum, rank sweep, and optimizer-memory comparison. `checkpoints/lab36/` contains full-tuned weights, adapter weights for ranks 1, 4, and 16, learned deltas, original-case retention probes, post-hoc compression measurements, and their manifest. The former standalone Labs 3.10 and 3.11 alias to this combined lab.
 
-Labs 3.12 and 3.16–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
+Lab 3.7 expands routing and load balancing into a complete Mixture-of-Experts investigation. `figures/lab37/` contains coefficient training curves, hard-versus-soft load comparisons, character-route profiles, route-permutation lesions, and expert-update distances. `checkpoints/lab37/` contains every coefficient's expert and router weights, combined traces, specialization measurements, and their manifest. The former standalone Lab 3.12 aliases to this combined lab.
 
-Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.12 branches from 3.5 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
+Labs 3.16–3.20 each have an executed notebook, a figure, and an NPZ artifact with a manifest under `figures/lab<number>/` and `checkpoints/lab<number>/`.
+
+Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.7 branches from 3.5 to study routing independently. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
 
 ## Run it
 
@@ -108,6 +110,15 @@ python scripts/nb2post.py labs/ml/llm-internals/06_full_finetuning_vs_lora.ipynb
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-6-full-finetuning-vs-lora \
     --title "Lab 3.6: Can a Low-Rank Adapter Match Full Fine-Tuning?" \
     --date 2026-11-24 --tags ml,lab,fine-tuning,lora,transformer,llm
+```
+
+For Lab 3.7, run:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/07_mixture_of_experts.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-7-mixture-of-experts \
+    --title "Lab 3.7: Where Do Tokens and Gradients Go in a Mixture of Experts?" \
+    --date 2026-11-24 --tags ml,lab,mixture-of-experts,routing,transformer,llm
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,
