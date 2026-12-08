@@ -1,39 +1,451 @@
 ---
 title: "RMSNorm — Which part of a token survives normalization?"
 date: 2026-11-30T00:05:00+05:30
-description: "Use a two-feature token and a downstream projection to see exactly what centering removes."
+description: "Compare RMSNorm and LayerNorm on scale, offset, constant, and zero rows, then follow normalization through a pre-norm residual block."
 categories: ["ml"]
 tags: ["ml", "transformers", "normalization"]
 ---
 
-The [grouped-query note]({{< relref "posts/ml/2026-11-30-14-grouped-query-attention.markdown" >}}) left you just upstream of the query projection. What would a query see if you scaled the token vector to a predictable length and kept its mean?
+# RMSNorm: Which Part of a Token Survives Normalization?
 
-## 1. Normalize a token you can draw
+The [grouped-query note]({{< relref "posts/ml/2026-11-30-14-grouped-query-attention.markdown" >}}) left us just upstream of the Q, K, and V projections. In a pre-norm decoder, those projections do not read the residual vector directly. They first read a normalized version of it.
 
-Let $x=(1,3)$ be one token with width $d=2$. Its mean square is $(1^2+3^2)/2=5$. Its **root mean square** is $\sqrt 5$. Divide both coordinates by that number and you get approximately $(0.447,1.342)$. The output has mean square one and still points in the same direction. Its Euclidean length is $\sqrt{2}$.
+Our older GPT uses LayerNorm, which subtracts each token's mean before scaling. RMSNorm omits that subtraction. What changes if we normalize a vector's scale but leave its common offset in place?
 
-The [transformer-block note]({{< relref "posts/ml/2026-09-20-2-the-transformer-block.markdown" >}}) used LayerNorm before or after a sublayer. On this same token, centering first gives $(-1,1)$. Its mean square is already one. Imagine the next query projection reads the **sum** of the two coordinates. It sees about $1.789$ under RMS normalization and zero under centering. You can now point to information that the choice of normalization makes visible to a downstream weight.
-
-## 2. Find the reduction axis
-
-For a batch of $B$ sequences of length $T$, let $X$ have shape $(B,T,d)$. For each row $x$ with shape $(d,)$, let $x_i$ denote coordinate $i$, let $\epsilon$ be a small positive scalar, and let $\gamma$ be an optional learned gain of shape $(d,)$. The output coordinate is
-
-$$
-y_i=\gamma_i\,x_i\left(\frac{1}{d}\sum_{j=1}^{d}x_j^2+\epsilon\right)^{-1/2}.
-$$
-
-The squared features reduce to one scalar **per token**, shape $(B,T,1)$ with the last axis kept for broadcasting. Multiplication restores $(B,T,d)$. A gain of all ones gives the version above. A learned gain can stretch different coordinates by different amounts. The stabilizer keeps a zero input finite and matters most on rows whose mean square is tiny. [RMSNorm paper](https://arxiv.org/abs/1910.07467)
+**RMSNorm divides each token independently by its root-mean-square scale. Unlike LayerNorm, it does not center the token, so a downstream projection can still read information about the token's common offset.**
 
 ```text
-residual row -----------+-----------------------> add
-                       |                          ^
-                       +--> RMSNorm --> attention-+
+one residual row x
+        │
+        ▼
+mean of squared coordinates ──► reciprocal square root ──┐
+        │                                                │
+        └────────────────── multiply every coordinate ───┘
+                                   │
+                          optional learned gain
+                                   │
+                                   ▼
+                         normalized token row
 ```
 
-Follow the top path in a pre-norm block. Scaling the input row by three barely changes the normalized branch input when its mean square dominates epsilon. The bypass still carries three times the original vector. In a code reading, “the branch sees almost the same input” and “the block returns almost the same output” are two different predictions.
+The central comparison is geometric and exact: scaling and centering are different operations, and they make different input edits visible downstream. Whether one normalization trains better or runs faster in a particular model remains an empirical question.
 
-## 3. Pause at the projection
+We will use one two-feature token throughout, derive both normalization rules, test scale and offset edits, and then place RMSNorm inside the pre-norm residual block assembled in [Lab 3.9]({{< relref "posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block" >}}).
 
-In [Lab 3.9]({{< relref "posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block" >}}), predict the readout for $(2,2)$ under both normalizations before running the cell. A constant nonzero row makes the distinction especially easy to see.
+---
 
-A projection can read a feature like the common offset. Can the network use one such feature to turn up or suppress the contribution of another **on the same token**?
+## 1. Normalize one token without centering it
+
+Take one token with two features:
+
+$$
+x=\begin{bmatrix}1\\3\end{bmatrix},\qquad d=2.
+$$
+
+Its **mean square** is:
+
+$$
+\frac1d\sum_{j=1}^{d}x_j^2
+=\frac{1^2+3^2}{2}=5.
+$$
+
+Its **root mean square** is therefore $\sqrt5$. Divide both coordinates by this scalar, temporarily ignoring epsilon and learned gains:
+
+$$
+\operatorname{RMSNorm}(x)
+=\frac{x}{\sqrt5}
+\approx
+\begin{bmatrix}
+0.447214\\
+1.341641
+\end{bmatrix}.
+$$
+
+The output still points in the same direction as $x$. Division by a positive scalar changes its length, not its orientation.
+
+Its new mean square is:
+
+$$
+\frac{(1/\sqrt5)^2+(3/\sqrt5)^2}{2}
+=\frac{1/5+9/5}{2}=1.
+$$
+
+For a width-$d$ row normalized without epsilon or a learned gain, the output mean square is 1. Its Euclidean norm is consequently $\sqrt d$, not necessarily 1. In this two-feature example:
+
+$$
+\left\lVert\frac{x}{\sqrt5}\right\rVert_2=\sqrt2.
+$$
+
+“Unit RMS” and “unit Euclidean length” are different statements. RMSNorm controls the former.
+
+The output mean is approximately $0.894427$. RMSNorm did **not** preserve the original mean of 2; it simply did not subtract that mean. The common component remains visible after being rescaled.
+
+---
+
+## 2. What LayerNorm does differently
+
+LayerNorm first computes the row mean:
+
+$$
+\mu=\frac1d\sum_{j=1}^{d}x_j.
+$$
+
+It subtracts $\mu$ from every coordinate, then divides by the centered standard deviation. Without a learned gain or bias:
+
+$$
+\operatorname{LayerNorm}(x)_i
+=\frac{x_i-\mu}{\sqrt{\frac1d\sum_{j=1}^{d}(x_j-\mu)^2+\epsilon}}.
+$$
+
+For $x=(1,3)$, the mean is 2, so centering produces $(-1,1)$. Its mean square is already 1. Ignoring epsilon:
+
+$$
+\operatorname{LayerNorm}(x)=(-1,1).
+$$
+
+The two rules therefore produce:
+
+$$
+\operatorname{RMSNorm}(1,3)
+\approx(0.447214,1.341641),
+$$
+
+$$
+\operatorname{LayerNorm}(1,3)=(-1,1).
+$$
+
+Both outputs have mean square approximately 1. Their directions differ because LayerNorm first translated the input vector by subtracting $(2,2)$, while RMSNorm only scaled it.
+
+This is the mechanism to keep in view: **RMS normalization is a radial rescaling; layer normalization includes a translation to zero mean.**
+
+---
+
+## 3. Let a downstream projection expose the difference
+
+Suppose the next query projection contains a row that reads the sum of the two features:
+
+$$
+w_{\mathrm{sum}}=(1,1).
+$$
+
+After RMSNorm, its readout is:
+
+$$
+w_{\mathrm{sum}}^\top\frac{x}{\sqrt5}
+=\frac{1+3}{\sqrt5}
+\approx1.788854.
+$$
+
+After LayerNorm with unit gain and zero bias, it reads:
+
+$$
+1(-1)+1(1)=0.
+$$
+
+The projection can read the common component after RMSNorm, but not after LayerNorm. Centering has removed exactly the subspace to which $w_{\mathrm{sum}}$ is sensitive.
+
+This does not mean that every projection sees nothing after LayerNorm. Use a second readout:
+
+$$
+w_{\mathrm{diff}}=(1,-1).
+$$
+
+It produces:
+
+$$
+w_{\mathrm{diff}}^\top\operatorname{RMSNorm}(x)
+=\frac{1-3}{\sqrt5}
+\approx-0.894427,
+$$
+
+and:
+
+$$
+w_{\mathrm{diff}}^\top\operatorname{LayerNorm}(x)
+=-1-1=-2.
+$$
+
+Both normalizations leave a directional difference for this projection to read. The lesson is not that one rule universally preserves “more information.” It is that **centering removes the input's common-offset component, while uncentered RMS scaling leaves a rescaled version of that component available**.
+
+For this comparison, the learned LayerNorm gain and bias are disabled. A nonuniform gain or learned bias can change a particular numerical readout, but it does not make LayerNorm's centering step disappear.
+
+---
+
+## 4. Write the full rule and find the reduction axis
+
+For a batch of $B$ sequences of length $T$, let the input be:
+
+$$
+X\in\mathbb{R}^{B\times T\times d}.
+$$
+
+Each token row $x\in\mathbb{R}^d$ is normalized independently. With a small positive $\epsilon$ and optional learned gain $\gamma\in\mathbb{R}^d$, the output coordinates are:
+
+$$
+\boxed{
+y_i=\gamma_i x_i
+\left(\frac1d\sum_{j=1}^{d}x_j^2+\epsilon\right)^{-1/2}
+}.
+$$
+
+The squared features reduce over the final feature axis:
+
+```text
+input X                         (B, T, d)
+square and average last axis    (B, T, 1)
+reciprocal square root          (B, T, 1)
+broadcast and multiply by X     (B, T, d)
+multiply by learned gain γ      (B, T, d)
+```
+
+There is one normalization scalar per token, not one per batch or one per feature across the sequence. No row reads another row. RMSNorm cannot move information between token positions; attention remains responsible for that.
+
+A minimal array implementation expresses the same broadcasting rule:
+
+```python
+mean_square = x.square().mean(dim=-1, keepdim=True)
+normalized = x * torch.rsqrt(mean_square + eps)
+output = normalized * gain
+```
+
+The gain has one learned scalar per feature. A gain of all ones gives the unweighted normalization used in our hand calculations. A nonuniform gain can stretch coordinates differently and change the output direction, so the direction-preservation statement applies to the normalization before that learned gain.
+
+Typical LayerNorm has both a gain and a bias, giving $2d$ affine parameters; RMSNorm has only the $d$ gains in this formulation. The more important functional difference is still the absent mean subtraction, not merely the parameter count.
+
+---
+
+## 5. What epsilon changes—and what it does not
+
+Define the unnormalized mean square as:
+
+$$
+r=\frac1d\sum_{j=1}^{d}x_j^2.
+$$
+
+With unit gain, the actual output mean square is:
+
+$$
+\frac1d\sum_{j=1}^{d}
+\left(\frac{x_j}{\sqrt{r+\epsilon}}\right)^2
+=\frac{r}{r+\epsilon}.
+$$
+
+Thus “RMSNorm makes the mean square 1” is exact only when $\epsilon=0$ and $r>0$. With a small positive epsilon, it makes the mean square **approximately** 1 when $r\gg\epsilon$.
+
+Epsilon also keeps the denominator finite for the zero row:
+
+$$
+x=(0,0)
+\quad\Longrightarrow\quad
+\frac{x}{\sqrt{0+\epsilon}}=(0,0).
+$$
+
+The zero input remains zero; epsilon does not manufacture a signal. It matters most when the row's mean square is zero or very small.
+
+A learned gain applied afterward can also make the final output's mean square differ from 1. The unit-RMS property describes the normalized row before an arbitrary nonuniform gain.
+
+---
+
+## 6. Test scale, offset, constant, and zero rows
+
+The formulas predict different invariances for RMSNorm and LayerNorm. Lab 3.9 tests five two-feature rows in float64 with $\epsilon=10^{-8}$ and no learned affine parameters:
+
+| input edit | input | RMSNorm output | LayerNorm output |
+|---|---|---|---|
+| original | $(1,3)$ | $(0.447214,1.341641)$ | $(-1,1)$ |
+| positive scale | $(3,9)$ | $(0.447214,1.341641)$ | $(-1,1)$ |
+| common offset | $(4,6)$ | $(0.784465,1.176697)$ | $(-1,1)$ |
+| constant nonzero | $(2,2)$ | approximately $(1,1)$ | $(0,0)$ |
+| zero | $(0,0)$ | $(0,0)$ | $(0,0)$ |
+
+These rows expose four distinct properties.
+
+### Positive scale
+
+For $c>0$:
+
+$$
+\operatorname{RMSNorm}(cx)
+=\frac{cx}{\sqrt{c^2r+\epsilon}}
+\approx\frac{x}{\sqrt r}
+$$
+
+when $c^2r\gg\epsilon$. RMSNorm is approximately invariant to **positive** scale, not arbitrary signed scale. For $c<0$, the denominator contains $|c|$ while the numerator changes sign, so the normalized direction reverses.
+
+LayerNorm is also approximately invariant to positive scale under the same negligible-epsilon condition.
+
+### Common offset
+
+LayerNorm maps $(1,3)$ and $(4,6)$ to the same output because both have centered row $(-1,1)$. Adding the same constant to every feature is undone by mean subtraction.
+
+RMSNorm does not undo that edit. The offset row has mean square:
+
+$$
+\frac{4^2+6^2}{2}=26,
+$$
+
+so its normalized row is $(4,6)/\sqrt{26}$. Its direction differs from $(1,3)/\sqrt5$.
+
+### Constant nonzero row
+
+For $(2,2)$, RMSNorm divides by approximately 2 and returns approximately $(1,1)$. LayerNorm subtracts the mean 2, obtains $(0,0)$, and returns zero.
+
+A constant row is therefore a particularly clean test of centering. It is not an “undefined” RMSNorm case: its RMS scale is well defined and nonzero.
+
+### Zero row
+
+Both rules return zero because their numerators are zero and epsilon keeps their denominators finite. The constant and zero rows should not be conflated.
+
+---
+
+## 7. Read the surviving common component downstream
+
+Apply the sum projection $w_{\mathrm{sum}}=(1,1)$ to every lab row:
+
+| input | RMSNorm sum readout | LayerNorm sum readout |
+|---|---:|---:|
+| $(1,3)$ | $1.788854$ | $0$ |
+| $(3,9)$ | $1.788854$ | $0$ |
+| $(4,6)$ | $1.961161$ | $0$ |
+| $(2,2)$ | approximately $2$ | $0$ |
+| $(0,0)$ | $0$ | $0$ |
+
+The first two RMS readouts agree because positive scaling nearly cancels. The offset row produces a different readout, showing that the common edit survived RMS normalization. Every LayerNorm readout is zero because its centered rows sum to zero.
+
+The difference projection $(1,-1)$ still distinguishes the original and offset rows under RMSNorm, producing approximately $-0.894427$ and $-0.392232$ respectively. It also reads $-2$ for both under LayerNorm.
+
+The useful mental model is therefore not “RMSNorm keeps everything” or “LayerNorm destroys the token.” Each normalization makes a different set of row edits invisible:
+
+| input edit, with negligible epsilon | RMSNorm | LayerNorm |
+|---|---|---|
+| multiply by a positive scalar | approximately unchanged | approximately unchanged |
+| add the same constant to every feature | generally changes | unchanged before learned affine terms |
+| reverse the vector's sign | sign reverses | sign reverses before learned affine terms |
+| normalize a constant nonzero row | nonzero output | zero before learned bias |
+
+For a downstream learned network, “invisible to this normalization” does not automatically mean “useless.” It means that particular input degree of freedom cannot be recovered from the normalized row alone.
+
+---
+
+## 8. Place RMSNorm inside a pre-norm residual block
+
+Normalization does not act on the whole block in isolation. In the modern decoder block from Lab 3.9, two pre-norm branches write back into a residual stream:
+
+$$
+Z=X+A(N_1(X)),
+$$
+
+$$
+Y=Z+M(N_2(Z)).
+$$
+
+Here:
+
+- $N_1,N_2$ are RMSNorm layers with separate learned gains;
+- $A$ is causal attention with RoPE and GQA, including its output projection;
+- $M$ is the position-wise feedforward network.
+
+```text
+X ----+------------------------------> add ----> Z
+      |                                ^
+      +--> RMSNorm --> RoPE + GQA -----+
+
+Z ----+------------------------------> add ----> Y
+      |                                ^
+      +--> RMSNorm --> SwiGLU MLP -----+
+```
+
+The bypass carries $X$ around the first normalization and attention branch. The second normalization reads $Z$, not the original $X$, so the MLP can transform information imported by attention.
+
+Suppose we multiply the block input by 3 and suppose epsilon is negligible. The attention branch's normalized input is almost unchanged:
+
+$$
+N_1(3X)\approx N_1(X).
+$$
+
+If attention weights are unchanged, its branch output $A(N_1(3X))$ is almost unchanged too. But the bypass carries $3X$, not $X$. Therefore:
+
+$$
+Z_{\mathrm{scaled}}
+\approx3X+A(N_1(X)),
+$$
+
+which is generally not $3Z$ and not the original $Z$.
+
+**“The branch sees almost the same normalized input” and “the block returns almost the same output” are different predictions.** RMSNorm controls the branch input; it does not normalize the residual bypass.
+
+Likewise, the learned gains in $N_1$ and $N_2$ affect their respective branches. They do not globally rescale the residual stream unless a later operation explicitly does so.
+
+---
+
+## 9. What RMSNorm does not establish
+
+Several boundaries keep the mechanism separate from broader claims.
+
+### It is not LayerNorm with a smaller epsilon
+
+RMSNorm removes the mean-subtraction term entirely. Setting LayerNorm's epsilon to zero would not reproduce RMSNorm; the centered numerator would remain.
+
+### It does not mix tokens
+
+The reduction is over features within each token. Applying RMSNorm cannot by itself carry an edit from position 2 to position 3. In the assembled block, causal attention is the branch that permits such movement.
+
+### It does not guarantee stable training by itself
+
+Normalization controls a local statistic of each branch input. Training stability also depends on residual connections, initialization, optimization, model scale, and the rest of the architecture. Our hand example establishes geometry, not a training trajectory.
+
+### Fewer operations do not guarantee a measured speedup
+
+RMSNorm omits mean subtraction and usually has no learned bias. That can reduce work and parameters, but wall-clock performance depends on implementation and hardware. Lab 3.9 verifies the numerical rule against PyTorch; it does not benchmark a training or serving speedup.
+
+### Preserving an offset is not universally better
+
+A common-offset component may be useful in one model and irrelevant or harmful in another. The two-feature probe shows what remains available to a downstream projection. Only controlled training and evaluation can establish the effect on a particular task.
+
+---
+
+## 10. Summary
+
+- RMSNorm divides each token row by $\sqrt{\operatorname{mean}(x^2)+\epsilon}$ and optionally applies one learned gain per feature.
+- The reduction produces one scalar per token over the feature axis. Input and output shapes remain $(B,T,d)$, and no information moves between positions.
+- Without epsilon or a learned gain, normalization makes the row's mean square 1 and preserves its direction. Its Euclidean norm becomes $\sqrt d$.
+- RMSNorm does not subtract the mean. This is different from preserving the mean's numerical value: all coordinates, including any common component, are still rescaled.
+- For $x=(1,3)$, RMSNorm gives approximately $(0.447214,1.341641)$; LayerNorm gives $(-1,1)$.
+- A sum projection reads approximately $1.788854$ after RMSNorm and zero after basic LayerNorm. A difference projection can still distinguish directions under both.
+- With negligible epsilon, both rules are approximately invariant to positive scaling. LayerNorm is also invariant to a common additive offset; RMSNorm generally is not.
+- RMSNorm maps a nonzero constant row to a nonzero constant direction, while basic LayerNorm maps it to zero. Both map the zero row to zero when epsilon is positive.
+- In a pre-norm block, RMSNorm normalizes only the attention or MLP branch input. The residual bypass remains unnormalized.
+- The geometry is exact; claims about better language quality, training stability, or runtime require separate measurements.
+
+---
+
+## 11. Exercises — reasoning only
+
+1. For $x=(2,4)$, calculate its mean square, RMS scale, and RMSNorm output without epsilon or a learned gain. Verify that the output mean square is 1.
+2. What is the Euclidean norm of the normalized vector in exercise 1? Why would the answer differ if the feature width were 8 instead of 2?
+3. For $x=(1,3)$, calculate its mean, centered row, and variance. Why does basic LayerNorm produce $(-1,1)$?
+4. A downstream projection reads $x_1+x_2$. Predict its output for $(1,3)$ under RMSNorm and basic LayerNorm. Repeat for the offset row $(4,6)$.
+5. A projection reads $x_1-x_2$ instead. Does LayerNorm remove all information about the original direction? Use the numerical example to support your answer.
+6. Why is RMSNorm approximately invariant to multiplication by 3 but not by $-3$? Include the role of the squared denominator.
+7. For a constant row $(c,c)$ with $c>0$ and negligible epsilon, what does RMSNorm return? What does basic LayerNorm return? What happens at $c=0$ when epsilon is positive?
+8. An input has shape $(2,5,16)$. What are the shapes of its per-token mean square, normalized output, and learned RMSNorm gain? Which axis is reduced?
+9. A row has unnormalized mean square $r$. Show that its unit-gain RMSNorm output has mean square $r/(r+\epsilon)$. When is this close to 1?
+10. Why can a learned nonuniform gain change the direction and mean square of the final RMSNorm output even though the preceding normalization preserved direction?
+11. In $Z=X+A(N(X))$, suppose $N(3X)\approx N(X)$. Why does this not imply $Z$ is unchanged when $X$ is replaced by $3X$?
+12. Can RMSNorm alone transmit a change from token position 2 to position 3? Which branch of the modern decoder can do so?
+13. A width-1,024 RMSNorm layer has only a learned gain, while a LayerNorm layer has a gain and bias. How many affine parameters does each have? Why is this count not the main functional distinction between them?
+
+---
+
+## 12. What comes next
+
+After normalization, a projection can read either a common component or a difference between features in the same token. So far, our feedforward layers have mostly transformed each hidden channel through its own activation.
+
+How could the network use one projected feature to amplify, suppress, or reverse another feature **on the same token**?
+
+[SwiGLU]({{< relref "posts/ml/2026-11-30-16-swiglu.markdown" >}}) answers that question with two projections per hidden channel: one supplies a value, and the other supplies a gate. The next calculation follows both the forward product and its gradients.
+
+**Reading:**
+
+- Zhang and Sennrich, [*Root Mean Square Layer Normalization*](https://arxiv.org/abs/1910.07467) (2019) — the RMSNorm formulation and its empirical comparison with LayerNorm.
+- Ba, Kiros, and Hinton, [*Layer Normalization*](https://arxiv.org/abs/1607.06450) (2016) — the centered normalization rule used for comparison here.
