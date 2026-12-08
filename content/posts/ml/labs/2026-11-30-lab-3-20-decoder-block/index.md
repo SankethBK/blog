@@ -37,7 +37,7 @@ def block(stream):
     q = rotary((z @ wq).reshape(tokens, 4, 2))
     k = rotary((z @ wk).reshape(tokens, 2, 2))
     v = (z @ wv).reshape(tokens, 2, 2)
-    # Expand only for this small reference calculation (Lab 3.17).
+    # Expand only for this small reference calculation (Lab 3.8).
     scores = torch.einsum("thd,shd->hts", q, k.repeat_interleave(2, dim=1)) / 2**0.5
     future = torch.ones(tokens, tokens, dtype=torch.bool).triu(1)
     weights = scores.masked_fill(future, -torch.inf).softmax(dim=-1)

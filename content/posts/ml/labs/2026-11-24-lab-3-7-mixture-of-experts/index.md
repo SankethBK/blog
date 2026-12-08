@@ -524,7 +524,7 @@ The fully active experts are not interchangeable. Shuffling assignments while pr
 
 Finally, sparse activation is not parameter efficiency. The model stores 53,764 parameters and trains 33,540 of them here, while a token's selected path contains 28,708. The experiment includes no token dropping, distributed communication, alternative routing rule, or second initialization, so its systems and scaling conclusions stop there.
 
-The next lab returns to a dense decoder and changes the attention interface itself: rotary positions alter how scores encode distance, while grouped queries change how many key–value heads must be stored.
+The next lab returns to a dense decoder and changes the attention interface itself: [Lab 3.8](/posts/ml/labs/2026-11-24-lab-3-8-modernizing-attention/) uses rotary positions to alter how scores encode distance and grouped queries to change how many key–value heads must be stored.
 
 Reading: Fedus, Zoph & Shazeer, [*Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity*](https://www.jmlr.org/papers/v23/21-0998.html) (JMLR 2022).
 

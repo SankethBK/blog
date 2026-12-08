@@ -1,0 +1,220 @@
+[
+  {
+    "name": "modern_attention",
+    "step": null,
+    "time": "2026-12-08 18:50:52",
+    "metrics": {},
+    "arrays": {
+      "frequencies": [
+        4
+      ],
+      "q_proj.weight": [
+        32,
+        32
+      ],
+      "k_proj.weight": [
+        16,
+        32
+      ],
+      "v_proj.weight": [
+        16,
+        32
+      ],
+      "out_proj.weight": [
+        32,
+        32
+      ]
+    }
+  },
+  {
+    "name": "rope_probes",
+    "step": null,
+    "time": "2026-12-08 18:50:52",
+    "metrics": {},
+    "arrays": {
+      "positions": [
+        4
+      ],
+      "frequencies": [
+        4
+      ],
+      "q_content": [
+        4,
+        8
+      ],
+      "k_content": [
+        4,
+        8
+      ],
+      "scores": [
+        4,
+        4
+      ],
+      "common_shift_scores": [
+        4,
+        4
+      ],
+      "query_only_scores": [
+        4,
+        4
+      ],
+      "far_shift_scores": [
+        4,
+        4
+      ],
+      "hand_q_original": [
+        2
+      ],
+      "hand_k_original": [
+        2
+      ],
+      "hand_q_shifted": [
+        2
+      ],
+      "hand_k_shifted": [
+        2
+      ]
+    }
+  },
+  {
+    "name": "grouped_decode",
+    "step": null,
+    "time": "2026-12-08 18:50:52",
+    "metrics": {},
+    "arrays": {
+      "input": [
+        1,
+        6,
+        32
+      ],
+      "output": [
+        1,
+        6,
+        32
+      ],
+      "reference_output": [
+        1,
+        6,
+        32
+      ],
+      "attention_weights": [
+        1,
+        4,
+        6,
+        6
+      ],
+      "copied_query_weights": [
+        1,
+        4,
+        6,
+        6
+      ],
+      "scores": [
+        1,
+        4,
+        6,
+        6
+      ],
+      "compact_keys": [
+        1,
+        2,
+        6,
+        8
+      ],
+      "compact_values": [
+        1,
+        2,
+        6,
+        8
+      ],
+      "mha_parameters": [
+        4
+      ],
+      "gqa_parameters": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "cache_trace",
+    "step": null,
+    "time": "2026-12-08 18:50:52",
+    "metrics": {},
+    "arrays": {
+      "decode_lengths": [
+        4
+      ],
+      "output_errors": [
+        4
+      ],
+      "attention_errors": [
+        4
+      ],
+      "correct_scores": [
+        1,
+        4,
+        1,
+        6
+      ],
+      "reset_scores": [
+        1,
+        4,
+        1,
+        6
+      ],
+      "correct_weights": [
+        1,
+        4,
+        1,
+        6
+      ],
+      "reset_weights": [
+        1,
+        4,
+        1,
+        6
+      ],
+      "cache_lengths": [
+        64
+      ],
+      "local_gqa_bytes": [
+        64
+      ],
+      "local_mha_bytes": [
+        64
+      ],
+      "actual_cache_bytes": []
+    }
+  },
+  {
+    "name": "conversion_probe",
+    "step": null,
+    "time": "2026-12-08 18:50:52",
+    "metrics": {},
+    "arrays": {
+      "mha_output": [
+        1,
+        6,
+        32
+      ],
+      "collapsed_output": [
+        1,
+        6,
+        32
+      ],
+      "expanded_output": [
+        1,
+        6,
+        32
+      ],
+      "per_token_collapse_rmse": [
+        6
+      ],
+      "expanded_error": [],
+      "collapse_error": [],
+      "collapse_relative_rmse": [],
+      "hypothetical_gqa_bytes": [],
+      "hypothetical_mha_bytes": []
+    }
+  }
+]

@@ -45,6 +45,6 @@ new token at 3       rotate q3 and k3 by position 3
 score row            q3 rotated at 3 against all four rotated keys
 ```
 
-Pause for [Lab 3.16]({{< relref "posts/ml/labs/2026-11-30-lab-3-16-rotary-positions" >}}). Shift the whole prompt, then introduce an offset error only at decode. Predict which entry of the last score row will still look correct even with the bug.
+Pause for [Lab 3.8]({{< relref "posts/ml/labs/2026-11-24-lab-3-8-modernizing-attention" >}}). Shift the whole prompt, then introduce an offset error only at decode. Predict which entry of the last score row will still look correct even with the bug.
 
 Once the keys have been rotated and cached, how many distinct key vectors does one token need to store? Your GPT stores one per query head. That choice leads directly to grouped-query attention.
