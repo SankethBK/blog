@@ -1,0 +1,68 @@
+[
+  {
+    "name": "checkpoint_evaluation",
+    "step": null,
+    "time": "2026-12-09 12:34:40",
+    "metrics": {},
+    "arrays": {
+      "checkpoint_steps": [
+        4
+      ],
+      "validation_losses": [
+        4
+      ],
+      "selected_step": [],
+      "test_loss": [],
+      "test_perplexity": [],
+      "test_bpb": [],
+      "target_count": [],
+      "target_byte_count": [],
+      "shuffled_target_loss": [],
+      "uniform_loss": [],
+      "exact_test_rows_in_train": [
+        0
+      ],
+      "batch_names": [
+        4
+      ],
+      "initial_scores": [
+        4
+      ],
+      "selected_scores": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "generated_text",
+    "step": null,
+    "time": "2026-12-09 12:34:40",
+    "metrics": {},
+    "arrays": {
+      "prompt": [],
+      "greedy": [],
+      "temperature_0_8": []
+    }
+  },
+  {
+    "name": "scaling_budget",
+    "step": null,
+    "time": "2026-12-09 12:34:40",
+    "metrics": {},
+    "arrays": {
+      "total_parameters": [],
+      "non_embedding_parameters": [],
+      "training_tokens": [],
+      "approximate_flops": [],
+      "hypothetical_parameters": [
+        3
+      ],
+      "hypothetical_tokens": [
+        3
+      ],
+      "hypothetical_flops": [
+        3
+      ]
+    }
+  }
+]

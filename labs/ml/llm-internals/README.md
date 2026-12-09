@@ -1,7 +1,9 @@
 # LLM internals — lab series
 
-Hands-on labs for the [ML notes](../../../content/posts/ml/), starting with one
-causal attention head and building toward a small decoder and its inference loop.
+Hands-on labs for the [ML notes](../../../content/posts/ml/). Milestone 1 starts
+with one causal attention head and builds toward a modern decoder and nanochat.
+Milestone 2 continues from matrix optimization to tokenization, resumable training,
+and held-out evaluation.
 
 | # | Notebook | Question | Post |
 |---|---|---|---|
@@ -14,6 +16,10 @@ causal attention head and building toward a small decoder and its inference loop
 | 3.7 | [Mixture of Experts](07_mixture_of_experts.ipynb) | Where do tokens and gradients go? Trace top-one dispatch, compare balancing coefficients, test collapse and load preservation, and lesion token–expert assignments to probe specialization. | [Lab 3.7](../../../content/posts/ml/labs/2026-11-24-lab-3-7-mixture-of-experts/index.md) |
 | 3.8 | [RoPE and grouped-query attention](08_modernizing_attention.ipynb) | Can relative-position rotations and shared KV heads preserve cached attention? Derive rotary scores, compare grouped and expanded attention, test every decode step and a wrong offset, measure cache payloads, and probe lossy MHA conversion. | [Lab 3.8](../../../content/posts/ml/labs/2026-11-24-lab-3-8-modernizing-attention/index.md) |
 | 3.9 | [Modern decoder block](09_modern_decoder_block.ipynb) | What changes inside a block with RMSNorm, SwiGLU, RoPE, and GQA? Probe normalization and gate gradients, match MLP parameter budgets, test causal edits with branch controls, and verify full-block caching. | [Lab 3.9](../../../content/posts/ml/labs/2026-11-24-lab-3-9-modern-decoder-block/index.md) |
+| 3.10 | [Muon matrix updates](10_muon_matrix_updates.ipynb) | How does Muon transform a whole matrix? Verify the polar factor and quintic singular-value polynomial, reproduce nanochat's single-matrix update, route parameters, and compare one controlled Muon/AdamW trace. | [Lab 3.10](../../../content/posts/ml/labs/2026-12-09-lab-3-10-muon/index.md) |
+| 3.11 | [Data and supervision](11_data_and_supervision.ipynb) | Which text becomes a target? Train byte-level BPE on train documents only, verify round trips, pack rows, compare padding, align chat masks, and test a shifted-mask negative control. | [Lab 3.11](../../../content/posts/ml/labs/2026-12-09-lab-3-11-data-and-supervision/index.md) |
+| 3.12 | [Resumable training](12_resumable_training.ipynb) | What state restores a trajectory? Train a tiny GPT, verify accumulation, restore a complete checkpoint with bitwise CPU parity, compare a weights-only restart, and account for state memory. | [Lab 3.12](../../../content/posts/ml/labs/2026-12-09-lab-3-12-resumable-training/index.md) |
+| 3.13 | [Evaluation and scaling](13_evaluation_and_scaling.ipynb) | What does lower loss establish? Select on validation, report test loss/perplexity/BPB, preserve a below-uniform negative result, inspect generated text, and derive parameter/token/FLOP budgets. | [Lab 3.13](../../../content/posts/ml/labs/2026-12-09-lab-3-13-evaluation-and-scaling/index.md) |
 
 Lab 3.1 has saved outputs from sequential CPU execution. `figures/lab31/` contains
 the training comparison, query–key geometry, and prompt-intervention plots.
@@ -34,6 +40,14 @@ Lab 3.7 expands routing and load balancing into a complete Mixture-of-Experts in
 Lab 3.8 combines rotary positions and grouped queries into one cached-attention investigation. `figures/lab38/` contains rotation and position probes, grouped attention rows and parameter counts, cached-decoding parity and offset-failure plots, and checkpoint-conversion and memory comparisons. `checkpoints/lab38/` contains the fixed attention weights, all measured scores and traces, conversion outputs, and their manifest. The former standalone Labs 3.16 and 3.17 alias to this combined lab.
 
 Lab 3.9 combines RMSNorm, SwiGLU, and block assembly into the capstone modern-decoder investigation. `figures/lab39/` contains normalization comparisons, scalar gate outputs and derivatives, causal-edit and branch-control traces, and full-block cache parity. `checkpoints/lab39/` contains the fixed block weights, normalization and gradient probes, causal interventions, cached traces, and their manifest. The former standalone Labs 3.18–3.20 alias to this combined lab.
+
+Lab 3.10 starts Milestone 2. `figures/lab310/` contains singular-value trajectories, nanochat update matrices, and controlled training traces. `checkpoints/lab310/` contains exact-SVD witnesses, the single-matrix nanochat write, update spectra, and final comparison weights. `llm_lab/training.py` holds the minimal Muon and readable single-matrix nanochat update; it does not implement distributed communication.
+
+Lab 3.11 trains a 24-merge byte-level BPE tokenizer on training documents only. `figures/lab311/` contains token lengths, packing occupancy, and chat masks. `checkpoints/lab311/` contains merge tables, document IDs and packed rows, supervision labels, and masked-loss controls.
+
+Lab 3.12 trains the 28,576-parameter Shakespeare GPT for 120 updates. `checkpoints/lab312/resume_step40.pt` contains model, optimizer, schedule, data-order, configuration, and RNG state. NPZ snapshots at updates 0/40/80/120, training traces, and the weights-only control share the same directory and manifest. `figures/lab312/` contains base-training and resume comparisons. The restored run reproduces all later records and checked tensors bitwise on the saved CPU path; this is not a cross-hardware guarantee.
+
+Lab 3.13 loads those snapshots without retraining. It selects update 120 on validation and then reports test loss, perplexity, and bits per byte. The model remains worse than a uniform-character reference and generates runs of periods; this negative result is intentional evidence about the tiny budget, not a claim of a useful model. `checkpoints/lab313/` contains evaluation metrics, generated text, and scaling arithmetic. `figures/lab313/` contains checkpoint comparisons and the hypothetical compute budget.
 
 Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.7 branches from 3.5 to study routing independently. Lab 3.8 uses fixed attention weights to isolate RoPE, grouped queries, and cache behavior without a training confound. Lab 3.9 extends that fixed-weight approach to a complete modern decoder block. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
 
@@ -136,6 +150,30 @@ python scripts/nb2post.py labs/ml/llm-internals/09_modern_decoder_block.ipynb \
     --category ml/labs --fm-category ml --slug 2026-11-24-lab-3-9-modern-decoder-block \
     --title "Lab 3.9: What Changes Inside a Modern Decoder Block?" \
     --date 2026-11-24 --tags ml,lab,transformer,rmsnorm,swiglu,attention,llm
+```
+
+For the Milestone 2 labs, run these in order; Lab 3.13 reads Lab 3.12's snapshots:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/10_muon_matrix_updates.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-09-lab-3-10-muon \
+    --title "Lab 3.10: What Does Muon Change About a Matrix Update?" \
+    --date 2026-12-09 --tags ml,lab,training,optimization,muon,svd,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/11_data_and_supervision.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-09-lab-3-11-data-and-supervision \
+    --title "Lab 3.11: Which Text Becomes a Training Target?" \
+    --date 2026-12-09 --tags ml,lab,training,tokenization,bpe,sft,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/12_resumable_training.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-09-lab-3-12-resumable-training \
+    --title "Lab 3.12: What Must We Save to Resume the Same Training Run?" \
+    --date 2026-12-09 --tags ml,lab,training,checkpoints,adamw,mixed-precision,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/13_evaluation_and_scaling.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-09-lab-3-13-evaluation-and-scaling \
+    --title "Lab 3.13: What Does the Trained Model Actually Predict?" \
+    --date 2026-12-09 --tags ml,lab,evaluation,perplexity,bits-per-byte,scaling,llm
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,
