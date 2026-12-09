@@ -1,0 +1,130 @@
+[
+  {
+    "name": "orthogonalization",
+    "step": null,
+    "time": "2026-12-09 12:39:45",
+    "metrics": {},
+    "arrays": {
+      "gradient": [
+        3,
+        3
+      ],
+      "left_vectors": [
+        3,
+        3
+      ],
+      "singular_values": [
+        3
+      ],
+      "right_vectors_t": [
+        3,
+        3
+      ],
+      "exact_polar": [
+        3,
+        3
+      ],
+      "ns_iterations": [
+        6,
+        3,
+        3
+      ],
+      "ns5": [
+        3,
+        3
+      ],
+      "ns5_singular_values": [
+        3
+      ]
+    }
+  },
+  {
+    "name": "nanochat_single_matrix",
+    "step": null,
+    "time": "2026-12-09 12:39:45",
+    "metrics": {},
+    "arrays": {
+      "parameter_before": [
+        4,
+        2
+      ],
+      "gradient": [
+        4,
+        2
+      ],
+      "momentum_before": [
+        4,
+        2
+      ],
+      "momentum_after": [
+        4,
+        2
+      ],
+      "second_before": [
+        4,
+        1
+      ],
+      "second_after": [
+        4,
+        1
+      ],
+      "polar": [
+        4,
+        2
+      ],
+      "scaled_update": [
+        4,
+        2
+      ],
+      "decay_mask": [
+        4,
+        2
+      ],
+      "parameter_after": [
+        4,
+        2
+      ],
+      "effective_lr": []
+    }
+  },
+  {
+    "name": "controlled_training",
+    "step": null,
+    "time": "2026-12-09 12:39:45",
+    "metrics": {},
+    "arrays": {
+      "steps": [
+        31
+      ],
+      "muon_train": [
+        31
+      ],
+      "adamw_train": [
+        31
+      ],
+      "muon_held": [
+        31
+      ],
+      "adamw_held": [
+        31
+      ],
+      "raw_gradient_singular_values": [
+        12
+      ],
+      "muon_first_update_singular_values": [
+        12
+      ],
+      "adamw_first_update_singular_values": [
+        12
+      ],
+      "muon_final_first_layer": [
+        24,
+        12
+      ],
+      "adamw_final_first_layer": [
+        24,
+        12
+      ]
+    }
+  }
+]
