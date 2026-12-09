@@ -1,0 +1,85 @@
+[
+  {
+    "name": "toy_bpe",
+    "step": null,
+    "time": "2026-12-09 12:25:50",
+    "metrics": {},
+    "arrays": {
+      "merge_left": [
+        24
+      ],
+      "merge_right": [
+        24
+      ],
+      "merge_new_id": [
+        24
+      ],
+      "train_documents": [
+        8
+      ],
+      "validation_documents": [
+        2
+      ],
+      "byte_lengths": [
+        10
+      ],
+      "bpe_lengths": [
+        10
+      ]
+    }
+  },
+  {
+    "name": "packed_rows",
+    "step": null,
+    "time": "2026-12-09 12:25:50",
+    "metrics": {},
+    "arrays": {
+      "context": [],
+      "bos": [],
+      "train_stream": [
+        101
+      ],
+      "validation_stream": [
+        32
+      ],
+      "train_rows": [
+        7,
+        13
+      ],
+      "validation_rows": [
+        2,
+        13
+      ],
+      "padded_occupancy": [],
+      "packed_occupancy": [],
+      "padded_targets": [],
+      "packed_targets": []
+    }
+  },
+  {
+    "name": "chat_supervision",
+    "step": null,
+    "time": "2026-12-09 12:25:50",
+    "metrics": {},
+    "arrays": {
+      "chat_tokens": [
+        21
+      ],
+      "token_mask": [
+        21
+      ],
+      "target_mask": [
+        20
+      ],
+      "labels": [
+        20
+      ],
+      "shifted_labels": [
+        20
+      ],
+      "masked_loss": [],
+      "unmasked_loss": [],
+      "shifted_mask_loss": []
+    }
+  }
+]
