@@ -1,0 +1,113 @@
+[
+  {
+    "name": "categorical_distribution",
+    "step": null,
+    "time": "2026-12-10 00:11:05",
+    "metrics": {},
+    "arrays": {
+      "target": [
+        3
+      ],
+      "draft": [
+        3
+      ],
+      "per_token_acceptance": [
+        3
+      ],
+      "acceptance_mass": [],
+      "residual": [
+        3
+      ],
+      "exact_output": [
+        3
+      ],
+      "exact_identity_error": [],
+      "direct_frequency": [
+        3
+      ],
+      "speculative_frequency": [
+        3
+      ],
+      "empirical_acceptance": [],
+      "sample_total_variation": []
+    }
+  },
+  {
+    "name": "greedy_cache_rollback",
+    "step": null,
+    "time": "2026-12-10 00:11:05",
+    "metrics": {},
+    "arrays": {
+      "ordinary_candidates": [
+        4
+      ],
+      "rejected_candidates": [
+        4
+      ],
+      "emitted": [
+        3
+      ],
+      "accepted_count": [],
+      "raw_cache_length": [],
+      "rolled_cache_length": [],
+      "cache_errors": [
+        4
+      ],
+      "replacement_logit_error": [],
+      "all_accept_emitted": [
+        5
+      ],
+      "all_accept_cache_error": []
+    }
+  },
+  {
+    "name": "proposal_sweep",
+    "step": null,
+    "time": "2026-12-10 00:11:05",
+    "metrics": {},
+    "arrays": {
+      "quality": [
+        20
+      ],
+      "gamma": [
+        20
+      ],
+      "acceptance_mass": [
+        20
+      ],
+      "mean_accepted": [
+        20
+      ],
+      "mean_emitted": [
+        20
+      ],
+      "expected_emitted": [
+        20
+      ],
+      "target_calls_per_token": [
+        20
+      ],
+      "draft_calls_per_token": [
+        20
+      ],
+      "total_calls_per_token": [
+        20
+      ],
+      "target_positions_per_token": [
+        20
+      ]
+    }
+  },
+  {
+    "name": "cost_threshold",
+    "step": null,
+    "time": "2026-12-10 00:11:05",
+    "metrics": {},
+    "arrays": {
+      "gamma": [],
+      "acceptance_mass": [],
+      "expected_emitted": [],
+      "draft_cost_threshold": []
+    }
+  }
+]
