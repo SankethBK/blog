@@ -1,0 +1,94 @@
+[
+  {
+    "name": "checkpoint_and_prompt",
+    "step": null,
+    "time": "2026-12-10 00:36:32",
+    "metrics": {},
+    "arrays": {
+      "repository": [],
+      "revision": [],
+      "prompt": [],
+      "input_ids": [
+        1,
+        5
+      ],
+      "chat_prompt": [],
+      "parameter_count": [],
+      "index_bytes": [],
+      "load_seconds": []
+    }
+  },
+  {
+    "name": "hidden_state_parity",
+    "step": null,
+    "time": "2026-12-10 00:36:32",
+    "metrics": {},
+    "arrays": {
+      "maximum": [
+        38
+      ],
+      "mean": [
+        38
+      ],
+      "relative": [
+        38
+      ],
+      "final_logit_maximum": [],
+      "reference_next": [
+        1
+      ],
+      "manual_next": [
+        1
+      ],
+      "reference_seconds": [],
+      "manual_seconds": [],
+      "manual_embedding": [
+        1,
+        5,
+        2048
+      ],
+      "manual_final_block": [
+        1,
+        5,
+        2048
+      ],
+      "manual_final_normalized": [
+        1,
+        5,
+        2048
+      ]
+    }
+  },
+  {
+    "name": "next_token_distribution",
+    "step": null,
+    "time": "2026-12-10 00:36:32",
+    "metrics": {},
+    "arrays": {
+      "token_ids": [
+        10
+      ],
+      "probabilities": [
+        10
+      ],
+      "token_text": [
+        10
+      ]
+    }
+  },
+  {
+    "name": "cache_and_negative_controls",
+    "step": null,
+    "time": "2026-12-10 00:36:32",
+    "metrics": {},
+    "arrays": {
+      "cache_decode_error": [],
+      "wrong_offset_error": [],
+      "cache_top_match": [],
+      "first_rope_control_error": [],
+      "first_group_control_error": [],
+      "prompt_length": [],
+      "manual_decode_length": []
+    }
+  }
+]
