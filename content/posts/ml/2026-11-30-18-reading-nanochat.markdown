@@ -952,7 +952,7 @@ Those are separate experiments. The accomplishment here is narrower and useful: 
 
 This completes the current arc from one attention head to a real decoder's inference and training paths. The remaining large mechanism in this source reading is **Muon**.
 
-A natural next note would freeze one small matrix gradient and follow it through momentum, matrix orthogonalization, variance reduction, and the final write, comparing the result with AdamW on the same gradient. That would turn the optimizer-group distinction from a source fact into a mechanism we can calculate.
+The [Muon note]({{< relref "posts/ml/2026-12-09-19-muon.markdown" >}}) picks up this thread by freezing one small matrix gradient and following it through momentum, matrix orthogonalization, variance reduction, and the final write. [Lab 3.10]({{< relref "posts/ml/labs/2026-12-09-lab-3-10-muon" >}}) then compares the mechanism with AdamW under controlled initial weights and batches.
 
 **Reading:**
 

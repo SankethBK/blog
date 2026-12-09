@@ -1,0 +1,284 @@
+---
+title: "Muon: How Does an Optimizer Orthogonalize a Matrix Update?"
+date: 2026-12-09T00:00:00+05:30
+description: "Follow one matrix gradient through momentum, SVD, Newton–Schulz, Polar Express, variance reduction, and cautious decay, then test the mechanism in a controlled training run."
+categories: ["ml"]
+tags: ["ml", "training", "optimization", "muon", "svd", "language-models"]
+---
+
+# Muon: How Does an Optimizer Orthogonalize a Matrix Update?
+
+The [nanochat source reading]({{< relref "posts/ml/2026-11-30-18-reading-nanochat.markdown" >}}) ended with a precise gap. We could locate the optimizer group for every parameter, but we could not yet calculate the update to a hidden matrix. AdamW's coordinate-wise equations do not explain Muon's matrix-coupled path.
+
+The central operation is easy to state but easy to overclaim:
+
+```text
+matrix gradient G
+      │
+      ▼
+persistent momentum buffer B
+      │
+      ▼
+Nesterov-like matrix update
+      │
+      ▼
+approximately replace singular values by one
+      │
+      ▼
+nanochat: row/spectrum corrections + variance reduction
+      │
+      ▼
+cautious decay and parameter write
+```
+
+The ideal mathematical target is the **polar factor** of a matrix. Practical Muon does not compute it exactly. It uses a finite matrix iteration, and nanochat adds several later operations. We will keep those mechanisms separate.
+
+The executable companion is [Lab 3.10]({{< relref "posts/ml/labs/2026-12-09-lab-3-10-muon" >}}). All numerical observations below come from its saved CPU run.
+
+---
+
+## 1. Why one coordinate is no longer enough
+
+For a hidden linear layer, store the weight as $W\in\mathbb R^{r\times c}$. Its gradient $G_t$ has the same shape. AdamW maintains two matrices of moments and performs operations entry by entry. Given one coordinate's old weight, gradient, moments, and hyperparameters, we can predict that coordinate's write without inspecting the rest of the matrix.
+
+Muon instead constructs a matrix update and transforms it through matrix products. One output entry can depend on gradient entries from other rows and columns.
+
+This is not merely a different learning-rate schedule. The geometry of the update changes:
+
+```text
+AdamW:  each coordinate gets its own scale and history
+
+Muon:   the whole update matrix gets a shared geometric transformation
+        with persistent matrix momentum
+```
+
+Muon is intended for hidden two-dimensional linear maps. Embeddings, output heads, scalars, and vectors still need another optimizer. We will return to that routing boundary after deriving the update.
+
+---
+
+## 2. Replace stretches, not directions
+
+Recall the reduced [singular-value decomposition]({{< relref "posts/math/02-singular-value-decomposition" >}}):
+
+$$G=U\Sigma V^\top.$$
+
+The columns of $U$ and $V$ supply orthogonal output and input directions. The diagonal entries of $\Sigma$ are nonnegative stretches $\sigma_i$.
+
+Start with a diagonal example:
+
+$$G=\begin{bmatrix}4&0\\0&0.5\end{bmatrix}.$$
+
+It stretches its first coordinate by 4 and its second by 0.5. Replacing both nonzero stretches by one gives
+
+$$P=\begin{bmatrix}1&0\\0&1\end{bmatrix}.$$
+
+The directions survive; their unequal magnitudes do not. For a full-rank rectangular matrix, the same operation is
+
+$$P=UV^\top.$$
+
+If $G$ is tall with full column rank, $P^\top P=I_c$. If it is wide with full row rank, $PP^\top=I_r$. In either case, all retained singular values are one and
+
+$$\lVert P\rVert_F=\sqrt{\min(r,c)}.$$
+
+This is the nearest semi-orthogonal matrix to $G$ in Frobenius distance, which is why the operation is called orthogonalization even when a rectangular result has only orthonormal rows or columns.
+
+### A less symmetric witness
+
+The lab uses
+
+$$G=\begin{bmatrix}
+1&0.2&0\\
+0.01&0.05&0.1\\
+0&0.02&0.03
+\end{bmatrix}.$$
+
+Its measured singular values are approximately
+
+$$1.02000254,\qquad0.11607086,\qquad0.00473003.$$
+
+The exact $UV^\top$ has three singular values equal to one, and its largest column-orthogonality residual is at floating-point roundoff. Multiplying $G$ by 17 leaves its polar factor unchanged to the same tolerance: positive common scale changes $\Sigma$, which the polar operation discards.
+
+There is an important boundary. A zero singular value has no corresponding stretch to amplify into a meaningful direction. The finite iteration maps zero to zero. Full-rank orthogonalization must not be described as creating missing directions or making every rank-deficient matrix orthogonal.
+
+---
+
+## 3. Newton–Schulz acts on singular values
+
+An SVD is useful for explaining the target but is not the GPU operation Muon normally performs. One quintic Newton–Schulz step is
+
+$$X_{k+1}=aX_k+b(X_kX_k^\top)X_k+c(X_kX_k^\top)^2X_k.$$
+
+Substitute $X_k=US_kV^\top$ for a wide matrix:
+
+$$
+\begin{aligned}
+X_{k+1}
+&=aUS_kV^\top+bUS_k^3V^\top+cUS_k^5V^\top\\
+&=U(aS_k+bS_k^3+cS_k^5)V^\top.
+\end{aligned}
+$$
+
+The singular directions stay fixed. Each singular value follows the scalar polynomial
+
+$$f(x)=ax+bx^3+cx^5.$$
+
+A tall matrix uses the transpose-oriented implementation, with the same singular-value interpretation.
+
+Before iterating, normalize $G$ so its singular values are at most approximately one. Classic Muon uses
+
+$$a=3.4445,\qquad b=-4.7750,\qquad c=2.0315.$$
+
+The large positive slope near zero amplifies small singular directions quickly. Five iterations do **not** snap every value exactly to one.
+
+In the lab's $3\times3$ witness, the five-step output singular values are
+
+$$1.18925225,\qquad0.75107468,\qquad0.71750100.$$
+
+The lab independently composes the scalar polynomial and compares it with the full matrix iteration. They agree within $10^{-10}$ after sorting the singular values. That verifies the mechanism without asserting exact convergence to $UV^\top$.
+
+Sorting matters because the polynomial need not preserve the original ordering of singular values. A small initial direction can overshoot a larger one.
+
+---
+
+## 4. Orthogonalize momentum, not an isolated gradient
+
+Muon keeps a momentum buffer $B_t$ with the same shape as the parameter. Nanochat's single-matrix state update is
+
+$$B_t\leftarrow(1-\mu)G_t+\mu B_{t-1}.$$
+
+It then constructs the Nesterov-like update
+
+$$N_t\leftarrow(1-\mu)G_t+\mu B_t.$$
+
+The second expression reads the **updated** buffer. With a fresh zero buffer, $B_t=(1-\mu)G_t$ and therefore $N_t=G_t$. With a populated buffer, current and historical gradients both matter.
+
+The lab starts with every buffer entry equal to $0.01$, $\mu=0.9$, and current gradient entry $G_{00}=0.04$. The new buffer entry is
+
+$$B_{00}=0.1(0.04)+0.9(0.01)=0.013.$$
+
+The Nesterov-like entry is
+
+$$N_{00}=0.1(0.04)+0.9(0.013)=0.0157.$$
+
+That matrix, not the raw gradient alone, enters orthogonalization.
+
+A resume that restores weights but discards this buffer has therefore lost part of the next update's input. [Lab 3.12]({{< relref "posts/ml/labs/2026-12-09-lab-3-12-resumable-training" >}}) makes that state boundary measurable.
+
+---
+
+## 5. Follow nanochat's additional stages
+
+The [pinned nanochat optimizer](https://github.com/karpathy/nanochat/blob/92d63d4e8bb4df75c3b71618f31ddde2378b2bcd/nanochat/optim.py) contains more than classic five-step Muon. Its single-rank path is:
+
+1. **Row equilibration.** Scale each row to the mean row norm $\lVert X\rVert_F/\sqrt r$. This changes conditioning before the polar iteration while preserving the whole-matrix norm.
+2. **Polar Express.** Apply five staged coefficient triples rather than repeating the classic triple.
+3. **Renormalization.** Multiply the result so its Frobenius norm is exactly $\sqrt{\min(r,c)}$, correcting global under- or over-convergence without making individual singular values one.
+4. **Factored variance reduction.** Maintain a second-moment buffer per column for a tall matrix, or per row for a wide matrix.
+5. **Cautious decay and write.** Apply weight decay only where the scaled update and parameter agree in sign.
+
+These are distinct interventions. “Five Polar Express steps” alone does not account for the final write.
+
+### Variance reduction changes relative scales
+
+Let $P$ be the renormalized $r\times c$ polar output, and suppose $r\ge c$. Compute the current mean square in each column:
+
+$$q_j=\frac1r\sum_{i=1}^rP_{ij}^2.$$
+
+Update persistent state with retention $\beta_2$:
+
+$$V_j\leftarrow(1-\beta_2)q_j+\beta_2V_{j,\mathrm{old}}.$$
+
+The kernel scales column $j$ approximately by $V_j^{-1/2}$, then applies one global factor that restores the pre-scaling Frobenius norm. Thus it changes relative column scales while preserving global update size. This is not AdamW's independent second moment for every matrix entry.
+
+### One cautious write
+
+The lab's $4\times2$ witness has effective learning rate
+
+$$\eta_{\mathrm{eff}}=0.01\sqrt{4/2}=0.014142135.$$
+
+After polar and variance processing, its first-column update at row zero is $0.60289994$. The old weight is $0.2$, the update agrees with its sign, and the decay coefficient is $0.1$. Therefore
+
+$$W'_{00}=0.2-\eta_{\mathrm{eff}}(0.60289994)-\eta_{\mathrm{eff}}(0.1)(0.2)
+=0.19119086.$$
+
+At row zero, column one, the old weight is $-0.1$ and the update is $0.35871528$. Their product is negative, so cautious decay is disabled:
+
+$$W'_{01}=-0.1-\eta_{\mathrm{eff}}(0.35871528)=-0.10507300.$$
+
+The gradient-derived subtraction occurs at both entries. Only decay is masked.
+
+The lab verifies the updated momentum, row norms, $\sqrt2$ output norm, norm-preserving variance scaling, mask, and final write in float64. It does not claim bit-for-bit parity with the compiled BF16 distributed kernel.
+
+---
+
+## 6. Route parameters by role, not just rank
+
+A two-dimensional shape is not a sufficient reason to use Muon. The lab's miniature GPT uses:
+
+| parameter family | optimizer |
+|---|---|
+| two-dimensional attention and MLP weights inside `transformer.h` | Muon |
+| tied token embedding/output table | AdamW |
+| position embedding | AdamW |
+| normalization weights and biases | AdamW |
+| attention and MLP biases | AdamW |
+
+Every parameter is printed and included exactly once. The tied embedding is explicitly asserted absent from the Muon group.
+
+Nanochat's architecture is different: its output and token embeddings are untied, and it has additional value embeddings and scalars. The routing rule must be read from that model rather than copied mechanically from this miniature.
+
+---
+
+## 7. What the controlled training run establishes
+
+The lab compares a minimal Muon and AdamW on a two-hidden-matrix regression network. Both receive identical initial weights, full training batches, and float32 loss evaluations. Muon uses rate 0.01; AdamW uses 0.003. This is one workable configuration, not an exhaustive hyperparameter search.
+
+After 150 updates:
+
+| measurement | Muon | AdamW |
+|---|---:|---:|
+| training MSE | $3.8208\times10^{-6}$ | $1.4836\times10^{-5}$ |
+| fresh-input MSE | $4.1059\times10^{-6}$ | $1.8049\times10^{-5}$ |
+
+Both improved substantially. Muon reached lower error in this setup, but this single trace does not establish a universal speed or quality advantage.
+
+The first update provides more direct mechanism evidence. Raw first-layer gradient singular values range from approximately $0.0000795$ to $0.0050946$. After one Muon update, the parameter-delta singular values lie between approximately $0.0096539$ and $0.0159784$: much more equal in scale. AdamW's coordinate-adaptive write produces a different spectrum.
+
+This supports the statement that the matrix transformation changes update geometry. It does not tell us which optimizer will win after proper tuning on another task.
+
+---
+
+## 8. Summary and boundaries
+
+- The exact polar factor $UV^\top$ preserves singular directions and replaces nonzero singular values by one.
+- Quintic iterations preserve singular directions while applying scalar polynomials to singular values. Five steps are approximate.
+- Muon orthogonalizes a momentum-derived matrix update, not an isolated scalar gradient.
+- Nanochat adds row equilibration, staged Polar Express coefficients, Frobenius renormalization, factored variance reduction, and cautious decay.
+- Hidden matrices and embedding/output/scalar parameters need explicit optimizer routing.
+- One synthetic training comparison is evidence about that configuration, not a general optimizer ranking.
+- Rank-deficient inputs, finite convergence, low-precision kernels, and distributed execution all need separate care.
+
+### Exercises
+
+1. A tall full-rank matrix has shape $(8,3)$. What is its exact polar factor's Frobenius norm? Which side has an identity Gram matrix?
+2. Why does multiplying a full-rank update matrix by 17 change SGD but not its exact polar direction?
+3. If $X=USV^\top$, derive the singular values of $aX+bXX^\top X+c(XX^\top)^2X$.
+4. Why must singular values be sorted before comparing a polynomial prediction with `svdvals`?
+5. A fresh momentum buffer receives gradient $G$. Show that nanochat's Nesterov-like update equals $G$.
+6. Why does Frobenius renormalization not imply exact semi-orthogonality?
+7. How many second-moment values does nanochat maintain for a tall $r\times c$ matrix, and how does that differ from AdamW?
+8. An update and old weight have opposite signs. Does cautious decay remove the gradient-derived subtraction, the decay contribution, or both?
+9. Why should a two-dimensional token embedding not automatically be routed to Muon?
+10. What additional controls would a convincing Muon-versus-AdamW training study need?
+
+### Where this leads
+
+We can now account for the optimizer's input requirements and final write. But an optimizer will faithfully update whatever objective the data pipeline supplies. The next question is therefore upstream: which bytes become tokens, which tokens share a row, and which positions receive loss?
+
+[Continue to tokenization, packing, and supervision masks]({{< relref "posts/ml/2026-12-09-20-data-and-supervision.markdown" >}}), or run [Lab 3.11]({{< relref "posts/ml/labs/2026-12-09-lab-3-11-data-and-supervision" >}}).
+
+**Reading:**
+
+- Keller Jordan, [*Muon: An optimizer for hidden layers in deep learning*](https://kellerjordan.github.io/posts/muon/).
+- Amsel et al., [*Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm*](https://arxiv.org/abs/2505.16932).
+- Karpathy, [*nanochat* optimizer at revision `92d63d4`](https://github.com/karpathy/nanochat/blob/92d63d4e8bb4df75c3b71618f31ddde2378b2bcd/nanochat/optim.py).
