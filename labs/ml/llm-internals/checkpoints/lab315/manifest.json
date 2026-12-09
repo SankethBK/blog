@@ -1,0 +1,103 @@
+[
+  {
+    "name": "layout_and_parity",
+    "step": null,
+    "time": "2026-12-10 00:07:37",
+    "metrics": {},
+    "arrays": {
+      "request_names": [
+        3
+      ],
+      "tables": [
+        3,
+        3
+      ],
+      "lengths": [
+        3
+      ],
+      "parity_errors": [
+        3
+      ],
+      "reversed_table_error": [],
+      "owner_labels": [
+        8,
+        4
+      ]
+    }
+  },
+  {
+    "name": "prefix_copy_on_write",
+    "step": null,
+    "time": "2026-12-10 00:07:37",
+    "metrics": {},
+    "arrays": {
+      "parent_prefix_keys": [
+        6,
+        2,
+        3
+      ],
+      "parent_after_child_keys": [
+        6,
+        2,
+        3
+      ],
+      "child_keys": [
+        7,
+        2,
+        3
+      ],
+      "references_after_fork": [
+        4
+      ],
+      "references_after_child_append": [
+        4
+      ]
+    }
+  },
+  {
+    "name": "stress_trace",
+    "step": null,
+    "time": "2026-12-10 00:07:37",
+    "metrics": {},
+    "arrays": {
+      "event": [
+        160
+      ],
+      "action": [
+        160
+      ],
+      "active_requests": [
+        160
+      ],
+      "logical_tokens": [
+        160
+      ],
+      "allocated_blocks": [
+        160
+      ],
+      "rejections": [
+        160
+      ],
+      "maximum_parity_error": [],
+      "forced_exhaustion_rejected": []
+    }
+  },
+  {
+    "name": "memory_accounting",
+    "step": null,
+    "time": "2026-12-10 00:07:37",
+    "metrics": {},
+    "arrays": {
+      "quantities": [
+        3
+      ],
+      "tokens_or_slots": [
+        3
+      ],
+      "bytes": [
+        3
+      ],
+      "paged_internal_empty_slots": []
+    }
+  }
+]
