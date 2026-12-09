@@ -1,0 +1,134 @@
+[
+  {
+    "name": "baseline_and_branch_rms",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "repository": [],
+      "revision": [],
+      "prompt": [],
+      "input_ids": [
+        1,
+        5
+      ],
+      "baseline_top": [],
+      "baseline_top_text": [],
+      "residual_rms": [
+        36
+      ],
+      "attention_branch_rms": [
+        36
+      ],
+      "mlp_branch_rms": [
+        36
+      ]
+    }
+  },
+  {
+    "name": "attention_diagnostics",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "normalized_entropy": [
+        36,
+        16
+      ],
+      "layer_zero_last_query": [
+        16,
+        5
+      ],
+      "prompt_pieces": [
+        5
+      ]
+    }
+  },
+  {
+    "name": "query_head_ablations",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "layer": [],
+      "head": [
+        16
+      ],
+      "top": [
+        16
+      ],
+      "top_matches": [
+        16
+      ],
+      "max_logit_change": [
+        16
+      ],
+      "kl_from_baseline": [
+        16
+      ],
+      "probability_of_baseline_top": [
+        16
+      ],
+      "sweep_seconds": []
+    }
+  },
+  {
+    "name": "value_head_ablations",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "kv_head": [
+        2
+      ],
+      "top": [
+        2
+      ],
+      "top_matches": [
+        2
+      ],
+      "max_logit_change": [
+        2
+      ],
+      "kl_from_baseline": [
+        2
+      ]
+    }
+  },
+  {
+    "name": "mlp_ablations",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "layer": [
+        3
+      ],
+      "top": [
+        3
+      ],
+      "top_matches": [
+        3
+      ],
+      "max_logit_change": [
+        3
+      ],
+      "kl_from_baseline": [
+        3
+      ]
+    }
+  },
+  {
+    "name": "chat_generation",
+    "step": null,
+    "time": "2026-12-10 00:46:30",
+    "metrics": {},
+    "arrays": {
+      "chat_prompt": [],
+      "generated_ids": [
+        2
+      ],
+      "generated_text": []
+    }
+  }
+]

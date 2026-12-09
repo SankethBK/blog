@@ -3,7 +3,8 @@
 Hands-on labs for the [ML notes](../../../content/posts/ml/). Milestone 1 starts
 with one causal attention head and builds toward a modern decoder and nanochat.
 Milestone 2 continues from matrix optimization to tokenization, resumable training,
-and held-out evaluation.
+and held-out evaluation. Milestone 3 tests scheduling, paged KV storage, speculative
+decoding, and a pinned Qwen2.5 3B checkpoint from forward-pass parity to interventions.
 
 | # | Notebook | Question | Post |
 |---|---|---|---|
@@ -20,6 +21,11 @@ and held-out evaluation.
 | 3.11 | [Data and supervision](11_data_and_supervision.ipynb) | Which text becomes a target? Train byte-level BPE on train documents only, verify round trips, pack rows, compare padding, align chat masks, and test a shifted-mask negative control. | [Lab 3.11](../../../content/posts/ml/labs/2026-12-09-lab-3-11-data-and-supervision/index.md) |
 | 3.12 | [Resumable training](12_resumable_training.ipynb) | What state restores a trajectory? Train a tiny GPT, verify accumulation, restore a complete checkpoint with bitwise CPU parity, compare a weights-only restart, and account for state memory. | [Lab 3.12](../../../content/posts/ml/labs/2026-12-09-lab-3-12-resumable-training/index.md) |
 | 3.13 | [Evaluation and scaling](13_evaluation_and_scaling.ipynb) | What does lower loss establish? Select on validation, report test loss/perplexity/BPB, preserve a below-uniform negative result, inspect generated text, and derive parameter/token/FLOP budgets. | [Lab 3.13](../../../content/posts/ml/labs/2026-12-09-lab-3-13-evaluation-and-scaling/index.md) |
+| 3.14 | [Continuous batching](14_continuous_batching.ipynb) | Can requests join and leave without changing outputs? Verify padded prefill and variable-cache attention, compare fixed and continuous admission, and test slot and KV-token limits. | [Lab 3.14](../../../content/posts/ml/labs/2026-12-10-lab-3-14-continuous-batching/index.md) |
+| 3.15 | [PagedAttention](15_paged_attention.ipynb) | Can scattered blocks reconstruct a flat cache? Check attention parity, copy-on-write prefix forks, randomized allocation, forced exhaustion, and memory accounting. | [Lab 3.15](../../../content/posts/ml/labs/2026-12-10-lab-3-15-paged-attention/index.md) |
+| 3.16 | [Speculative decoding](16_speculative_decoding.ipynb) | When does speculation pay? Prove categorical distribution preservation, roll back real greedy caches, and sweep draft quality and proposal length using explicit call counts. | [Lab 3.16](../../../content/posts/ml/labs/2026-12-10-lab-3-16-speculative-decoding/index.md) |
+| 3.17 | [Qwen2.5 3B from IDs to logits](17_qwen_from_ids_to_logits.ipynb) | Can a readable path reproduce a pinned real checkpoint? Map tensors, compare every block and final logits, verify cached decode, and break RoPE and GQA controls. | [Lab 3.17](../../../content/posts/ml/labs/2026-12-10-lab-3-17-qwen-parity/index.md) |
+| 3.18 | [Qwen interventions](18_qwen_interventions.ipynb) | What changes under internal lesions? Measure branch RMS and attention diagnostics, ablate query/value heads and MLP branches, and test deterministic chat generation. | [Lab 3.18](../../../content/posts/ml/labs/2026-12-10-lab-3-18-qwen-interventions/index.md) |
 
 Lab 3.1 has saved outputs from sequential CPU execution. `figures/lab31/` contains
 the training comparison, query–key geometry, and prompt-intervention plots.
@@ -48,6 +54,10 @@ Lab 3.11 trains a 24-merge byte-level BPE tokenizer on training documents only. 
 Lab 3.12 trains the 28,576-parameter Shakespeare GPT for 120 updates. `checkpoints/lab312/resume_step40.pt` contains model, optimizer, schedule, data-order, configuration, and RNG state. NPZ snapshots at updates 0/40/80/120, training traces, and the weights-only control share the same directory and manifest. `figures/lab312/` contains base-training and resume comparisons. The restored run reproduces all later records and checked tensors bitwise on the saved CPU path; this is not a cross-hardware guarantee.
 
 Lab 3.13 loads those snapshots without retraining. It selects update 120 on validation and then reports test loss, perplexity, and bits per byte. The model remains worse than a uniform-character reference and generates runs of periods; this negative result is intentional evidence about the tiny budget, not a claim of a useful model. `checkpoints/lab313/` contains evaluation metrics, generated text, and scaling arithmetic. `figures/lab313/` contains checkpoint comparisons and the hypothetical compute budget.
+
+Lab 3.14 starts Milestone 3 with a real tiny-GPT cached-attention path and a logical-iteration scheduler. `checkpoints/lab314/` contains the request workload, exact outputs, fixed/continuous traces, attention controls, and capacity sweeps. Logical iterations are not wall times. Lab 3.15 isolates a float64 paged allocator; `checkpoints/lab315/` stores layout and attention parity, copy-on-write witnesses, a seeded stress trace, and reservation/payload accounting. Lab 3.16 separates speculative correctness from cost: `checkpoints/lab316/` contains the categorical identity and samples, greedy rollback measurements, and proposal-cost sweeps rather than invented latency.
+
+Labs 3.17 and 3.18 use `Qwen/Qwen2.5-3B-Instruct` pinned to `aa8e72537993ba99e69dfaafa59ed015b17504d1`. The ignored `data/qwen2.5-3b-instruct/` directory holds the 6.17 GB checkpoint; Git artifacts contain only small measurements. `checkpoints/lab317/` contains parameter/tokenizer witnesses, per-boundary parity, next-token probabilities, and cache/negative controls. `checkpoints/lab318/` contains branch RMS, attention diagnostics, head and MLP intervention results, and one deterministic chat generation. Their figures are in `figures/lab317/` and `figures/lab318/`.
 
 Lab 3.5 trains the small Shakespeare base. Lab 3.6 compares full tuning and LoRA using the same base and adaptation data. Lab 3.7 branches from 3.5 to study routing independently. Lab 3.8 uses fixed attention weights to isolate RoPE, grouped queries, and cache behavior without a training confound. Lab 3.9 extends that fixed-weight approach to a complete modern decoder block. `llm_lab/gpt.py` contains the shared GPT architecture and `llm_lab/experiments.py` contains the batch, evaluation, artifact, and base-loading helpers.
 
@@ -174,6 +184,49 @@ python scripts/nb2post.py labs/ml/llm-internals/13_evaluation_and_scaling.ipynb 
     --category ml/labs --fm-category ml --slug 2026-12-09-lab-3-13-evaluation-and-scaling \
     --title "Lab 3.13: What Does the Trained Model Actually Predict?" \
     --date 2026-12-09 --tags ml,lab,evaluation,perplexity,bits-per-byte,scaling,llm
+```
+
+For the Milestone 3 labs, run:
+
+```bash
+python scripts/nb2post.py labs/ml/llm-internals/14_continuous_batching.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-10-lab-3-14-continuous-batching \
+    --title "Lab 3.14: Who Gets the Next Decoder Iteration?" \
+    --date 2026-12-10 --tags ml,lab,inference,continuous-batching,kv-cache,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/15_paged_attention.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-10-lab-3-15-paged-attention \
+    --title "Lab 3.15: Where Does the Next Token's KV Block Live?" \
+    --date 2026-12-10 --tags ml,lab,inference,paged-attention,kv-cache,memory,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/16_speculative_decoding.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-10-lab-3-16-speculative-decoding \
+    --title "Lab 3.16: When Does Speculation Actually Pay?" \
+    --date 2026-12-10 --tags ml,lab,inference,speculative-decoding,kv-cache,performance,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/17_qwen_from_ids_to_logits.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-10-lab-3-17-qwen-parity \
+    --title "Lab 3.17: Can We Reproduce Qwen2.5 3B from IDs to Logits?" \
+    --date 2026-12-10 --tags ml,lab,qwen,transformer,rope,gqa,kv-cache,llm
+
+python scripts/nb2post.py labs/ml/llm-internals/18_qwen_interventions.ipynb \
+    --category ml/labs --fm-category ml --slug 2026-12-10-lab-3-18-qwen-interventions \
+    --title "Lab 3.18: What Changes When We Intervene Inside Qwen?" \
+    --date 2026-12-10 --tags ml,lab,qwen,attention,intervention,interpretability,llm
+```
+
+Before executing the Qwen notebooks, download the exact checkpoint from the repository root:
+
+```bash
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id="Qwen/Qwen2.5-3B-Instruct",
+    revision="aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    local_dir="labs/ml/llm-internals/data/qwen2.5-3b-instruct",
+    allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"],
+)
+PY
 ```
 
 The converter overwrites the post's Markdown. If you've added handwritten notes,
