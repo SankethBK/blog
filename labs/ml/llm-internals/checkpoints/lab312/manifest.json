@@ -1,0 +1,512 @@
+[
+  {
+    "name": "model_step0",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "wte.weight": [
+        65,
+        32
+      ],
+      "wpe.weight": [
+        32,
+        32
+      ],
+      "h.0.ln_1.weight": [
+        32
+      ],
+      "h.0.ln_1.bias": [
+        32
+      ],
+      "h.0.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.bias": [
+        96
+      ],
+      "h.0.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.0.attn.c_proj.bias": [
+        32
+      ],
+      "h.0.ln_2.weight": [
+        32
+      ],
+      "h.0.ln_2.bias": [
+        32
+      ],
+      "h.0.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.0.mlp.c_fc.bias": [
+        128
+      ],
+      "h.0.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.0.mlp.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_1.weight": [
+        32
+      ],
+      "h.1.ln_1.bias": [
+        32
+      ],
+      "h.1.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.1.attn.c_attn.bias": [
+        96
+      ],
+      "h.1.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.1.attn.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_2.weight": [
+        32
+      ],
+      "h.1.ln_2.bias": [
+        32
+      ],
+      "h.1.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.c_proj.bias": [
+        32
+      ],
+      "ln_f.weight": [
+        32
+      ],
+      "ln_f.bias": [
+        32
+      ]
+    }
+  },
+  {
+    "name": "model_step40",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "wte.weight": [
+        65,
+        32
+      ],
+      "wpe.weight": [
+        32,
+        32
+      ],
+      "h.0.ln_1.weight": [
+        32
+      ],
+      "h.0.ln_1.bias": [
+        32
+      ],
+      "h.0.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.bias": [
+        96
+      ],
+      "h.0.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.0.attn.c_proj.bias": [
+        32
+      ],
+      "h.0.ln_2.weight": [
+        32
+      ],
+      "h.0.ln_2.bias": [
+        32
+      ],
+      "h.0.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.0.mlp.c_fc.bias": [
+        128
+      ],
+      "h.0.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.0.mlp.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_1.weight": [
+        32
+      ],
+      "h.1.ln_1.bias": [
+        32
+      ],
+      "h.1.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.1.attn.c_attn.bias": [
+        96
+      ],
+      "h.1.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.1.attn.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_2.weight": [
+        32
+      ],
+      "h.1.ln_2.bias": [
+        32
+      ],
+      "h.1.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.c_proj.bias": [
+        32
+      ],
+      "ln_f.weight": [
+        32
+      ],
+      "ln_f.bias": [
+        32
+      ]
+    }
+  },
+  {
+    "name": "model_step80",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "wte.weight": [
+        65,
+        32
+      ],
+      "wpe.weight": [
+        32,
+        32
+      ],
+      "h.0.ln_1.weight": [
+        32
+      ],
+      "h.0.ln_1.bias": [
+        32
+      ],
+      "h.0.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.bias": [
+        96
+      ],
+      "h.0.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.0.attn.c_proj.bias": [
+        32
+      ],
+      "h.0.ln_2.weight": [
+        32
+      ],
+      "h.0.ln_2.bias": [
+        32
+      ],
+      "h.0.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.0.mlp.c_fc.bias": [
+        128
+      ],
+      "h.0.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.0.mlp.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_1.weight": [
+        32
+      ],
+      "h.1.ln_1.bias": [
+        32
+      ],
+      "h.1.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.1.attn.c_attn.bias": [
+        96
+      ],
+      "h.1.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.1.attn.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_2.weight": [
+        32
+      ],
+      "h.1.ln_2.bias": [
+        32
+      ],
+      "h.1.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.c_proj.bias": [
+        32
+      ],
+      "ln_f.weight": [
+        32
+      ],
+      "ln_f.bias": [
+        32
+      ]
+    }
+  },
+  {
+    "name": "model_step120",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "alphabet": [
+        65
+      ],
+      "wte.weight": [
+        65,
+        32
+      ],
+      "wpe.weight": [
+        32,
+        32
+      ],
+      "h.0.ln_1.weight": [
+        32
+      ],
+      "h.0.ln_1.bias": [
+        32
+      ],
+      "h.0.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.0.attn.c_attn.bias": [
+        96
+      ],
+      "h.0.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.0.attn.c_proj.bias": [
+        32
+      ],
+      "h.0.ln_2.weight": [
+        32
+      ],
+      "h.0.ln_2.bias": [
+        32
+      ],
+      "h.0.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.0.mlp.c_fc.bias": [
+        128
+      ],
+      "h.0.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.0.mlp.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_1.weight": [
+        32
+      ],
+      "h.1.ln_1.bias": [
+        32
+      ],
+      "h.1.attn.c_attn.weight": [
+        96,
+        32
+      ],
+      "h.1.attn.c_attn.bias": [
+        96
+      ],
+      "h.1.attn.c_proj.weight": [
+        32,
+        32
+      ],
+      "h.1.attn.c_proj.bias": [
+        32
+      ],
+      "h.1.ln_2.weight": [
+        32
+      ],
+      "h.1.ln_2.bias": [
+        32
+      ],
+      "h.1.mlp.c_fc.weight": [
+        128,
+        32
+      ],
+      "h.1.mlp.c_fc.bias": [
+        128
+      ],
+      "h.1.mlp.c_proj.weight": [
+        32,
+        128
+      ],
+      "h.1.mlp.c_proj.bias": [
+        32
+      ],
+      "ln_f.weight": [
+        32
+      ],
+      "ln_f.bias": [
+        32
+      ]
+    }
+  },
+  {
+    "name": "training_trace",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "train_steps": [
+        120
+      ],
+      "train_losses": [
+        120
+      ],
+      "gradient_norms": [
+        120
+      ],
+      "learning_rates": [
+        120
+      ],
+      "validation_steps": [
+        12
+      ],
+      "validation_losses": [
+        12
+      ],
+      "training_starts": [
+        120,
+        2,
+        4
+      ],
+      "validation_starts": [
+        64
+      ],
+      "elapsed_seconds": [],
+      "approximate_flops": [],
+      "weight_bytes": [],
+      "gradient_bytes": [],
+      "optimizer_state_bytes": [],
+      "moment_bytes": [],
+      "step_state_bytes": []
+    }
+  },
+  {
+    "name": "resume_comparison",
+    "step": null,
+    "time": "2026-12-09 12:30:34",
+    "metrics": {},
+    "arrays": {
+      "uninterrupted_post40": [
+        80,
+        3
+      ],
+      "restored_post40": [
+        80,
+        3
+      ],
+      "weights_only_post40": [
+        80,
+        3
+      ],
+      "restored_validation": [
+        8,
+        2
+      ],
+      "weights_only_validation": [
+        8,
+        2
+      ],
+      "final_parameter_error": [],
+      "weights_only_parameter_error": [],
+      "weights_only_logit_error": [],
+      "final_uninterrupted_validation": [],
+      "final_weights_only_validation": []
+    }
+  },
+  {
+    "name": "resume_step40.pt",
+    "step": 40,
+    "bytes": 390959,
+    "contents": [
+      "model",
+      "optimizer",
+      "next_step",
+      "training_starts",
+      "validation_starts",
+      "configuration",
+      "alphabet",
+      "torch_rng_state",
+      "learning_rate_settings"
+    ]
+  }
+]
