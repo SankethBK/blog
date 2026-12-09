@@ -1,0 +1,153 @@
+[
+  {
+    "name": "workload_and_outputs",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "request_names": [
+        5
+      ],
+      "arrivals": [
+        5
+      ],
+      "prompt_texts": [
+        5
+      ],
+      "output_lengths": [
+        5
+      ],
+      "generated_ids": [
+        5,
+        6
+      ],
+      "generated_text": [
+        5
+      ]
+    }
+  },
+  {
+    "name": "fixed_trace",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "iterations": [
+        15
+      ],
+      "batch_sizes": [
+        15
+      ],
+      "kv_tokens": [
+        15
+      ],
+      "active": [
+        15
+      ],
+      "admitted": [
+        15
+      ],
+      "finished": [
+        15
+      ],
+      "policy": []
+    }
+  },
+  {
+    "name": "continuous_trace",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "iterations": [
+        11
+      ],
+      "batch_sizes": [
+        11
+      ],
+      "kv_tokens": [
+        11
+      ],
+      "active": [
+        11
+      ],
+      "admitted": [
+        11
+      ],
+      "finished": [
+        11
+      ],
+      "policy": []
+    }
+  },
+  {
+    "name": "request_metrics",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "request_names": [
+        5
+      ],
+      "fixed_ttft": [
+        5
+      ],
+      "continuous_ttft": [
+        5
+      ],
+      "fixed_e2e": [
+        5
+      ],
+      "continuous_e2e": [
+        5
+      ],
+      "fixed_tokens_per_iteration": [],
+      "continuous_tokens_per_iteration": []
+    }
+  },
+  {
+    "name": "attention_controls",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "prefill_errors": [
+        2
+      ],
+      "masked_decode_error": [],
+      "removed_request_mask_error": []
+    }
+  },
+  {
+    "name": "capacity_and_slot_sweep",
+    "step": null,
+    "time": "2026-12-10 00:04:27",
+    "metrics": {},
+    "arrays": {
+      "capacities": [
+        2
+      ],
+      "capacity_makespans": [
+        2
+      ],
+      "policy": [
+        6
+      ],
+      "slots": [
+        6
+      ],
+      "makespan": [
+        6
+      ],
+      "mean_ttft": [
+        6
+      ],
+      "mean_e2e": [
+        6
+      ],
+      "tokens_per_iteration": [
+        6
+      ]
+    }
+  }
+]
