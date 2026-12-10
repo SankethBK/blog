@@ -1,0 +1,2 @@
+{{- $theme := resources.Get "js/reading-theme.js" | minify -}}
+<script>{{ $theme.Content | safeJS }}</script>

@@ -1,0 +1,134 @@
+:root {
+    color-scheme: light;
+}
+
+:root.dark {
+    color-scheme: dark;
+}
+
+/* Apply the dark list background before the body receives PaperMod's dark class. */
+:root.dark body.list {
+    background: var(--theme);
+}
+
+:root[data-reading-theme="ice"] {
+    --reading-background: #d3e1eb;
+    --reading-surface: #eaf3f9;
+    --reading-text: #2c4051;
+    --reading-heading: #1b3246;
+    --reading-muted: #465d72;
+    --reading-line: #a8bdce;
+    --reading-code: #172636;
+    --reading-inline-code: #d0e1ef;
+    --reading-accent: #285a7f;
+}
+
+:root[data-reading-theme="midnight"] {
+    --reading-background: #101824;
+    --reading-surface: #192637;
+    --reading-text: #d6e3f2;
+    --reading-heading: #eef5ff;
+    --reading-muted: #a5b9ce;
+    --reading-line: #34475e;
+    --reading-code: #0d141f;
+    --reading-inline-code: #24364b;
+    --reading-accent: #99c9fa;
+}
+
+:root[data-reading-theme="forest"] {
+    --reading-background: #17221c;
+    --reading-surface: #222f27;
+    --reading-text: #d7e3d6;
+    --reading-heading: #edf7ea;
+    --reading-muted: #aebfb0;
+    --reading-line: #405649;
+    --reading-code: #101c15;
+    --reading-inline-code: #2d4034;
+    --reading-accent: #abdb9d;
+}
+
+:root[data-reading-theme="ember"] {
+    --reading-background: #241b18;
+    --reading-surface: #332623;
+    --reading-text: #edddcf;
+    --reading-heading: #fff1df;
+    --reading-muted: #c7ad9e;
+    --reading-line: #594339;
+    --reading-code: #1a1312;
+    --reading-inline-code: #42302b;
+    --reading-accent: #ffc295;
+}
+
+:root[data-reading-theme] body {
+    --theme: var(--reading-background);
+    --entry: var(--reading-surface);
+    --primary: var(--reading-heading);
+    --secondary: var(--reading-muted);
+    --tertiary: var(--reading-line);
+    --content: var(--reading-text);
+    --code-block-bg: var(--reading-code);
+    --code-bg: var(--reading-inline-code);
+    --border: var(--reading-line);
+    background: var(--theme);
+}
+
+[data-reading-theme] .post-content blockquote {
+    border-inline-start-color: var(--reading-accent);
+    background: var(--entry);
+    padding-block: 8px;
+}
+
+[data-reading-theme] .post-content .mermaid {
+    background: #f0efed;
+    border-radius: var(--radius);
+    padding: 12px;
+    overflow: auto;
+}
+
+[data-reading-theme] body #references {
+    background: var(--entry);
+    border-color: var(--border);
+}
+
+[data-reading-theme] body #references h2 {
+    color: var(--primary);
+}
+
+[data-reading-theme] body #references ul li a {
+    color: var(--reading-accent);
+}
+
+[data-reading-theme] .journal-home {
+    --journal-accent: var(--reading-accent);
+}
+
+[data-reading-theme] .blog-search-results mark {
+    background: color-mix(in srgb, var(--entry) 68%, var(--reading-accent));
+}
+
+.reading-theme-picker {
+    min-height: 32px;
+    padding-inline: 7px 4px;
+    border: 1px solid var(--tertiary);
+    border-radius: var(--radius);
+    background: var(--entry);
+    color: var(--primary);
+    font: 600 .78rem/1.2 system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.reading-theme-picker:focus-visible {
+    outline: 2px solid var(--reading-accent, var(--primary));
+    outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+    .nav .logo,
+    .nav #menu {
+        margin-inline: 10px;
+    }
+
+    .nav .logo a {
+        font-size: 19px;
+    }
+}
