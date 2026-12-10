@@ -1,0 +1,21 @@
+{{- $pages := slice -}}
+{{- range where site.RegularPages "Section" "posts" -}}
+    {{- if not .Params.searchHidden -}}
+        {{- $metadata := slice -}}
+        {{- with .Description -}}
+            {{- $metadata = $metadata | append . -}}
+        {{- end -}}
+        {{- range union (.GetTerms "tags") (.GetTerms "categories") -}}
+            {{- $metadata = $metadata | append .LinkTitle -}}
+        {{- end -}}
+        {{- range .Params.references -}}
+            {{- $metadata = $metadata | append .title -}}
+        {{- end -}}
+        {{- $pages = $pages | append (dict
+            "title" .Title
+            "url" .RelPermalink
+            "body" (.Plain | htmlUnescape | replaceRE `[\s\p{Zs}]+` " " | strings.TrimSpace)
+            "metadata" (delimit $metadata " · ")) -}}
+    {{- end -}}
+{{- end -}}
+{{- $pages | jsonify -}}

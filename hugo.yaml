@@ -4,6 +4,14 @@ title: "Sanketh's Blog"
 theme: "PaperMod"
 summaryLength: 30
 
+outputs:
+  home: [HTML, RSS, JSON]
+
+menus:
+  main:
+    - name: Search
+      pageRef: /search
+
 markup:
   goldmark:
     extensions:

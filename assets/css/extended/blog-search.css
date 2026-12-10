@@ -1,0 +1,55 @@
+.blog-search form label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--secondary);
+    font-size: .9rem;
+}
+
+.blog-search input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--secondary);
+    border-radius: var(--radius);
+    background: var(--entry);
+}
+
+.blog-search input:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.blog-search-status {
+    margin-top: 12px;
+    color: var(--secondary);
+    font-size: .9rem;
+}
+
+.blog-search-results {
+    list-style: none;
+    margin-top: 12px;
+}
+
+.blog-search-results li {
+    padding-block: 12px;
+    border-top: 1px solid var(--tertiary);
+    overflow-wrap: anywhere;
+}
+
+.blog-search-results a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.blog-search-results p {
+    margin-top: 4px;
+    color: var(--secondary);
+    font-size: .87rem;
+}
+
+.blog-search-results mark {
+    padding-inline: 2px;
+    border-radius: 2px;
+    color: var(--primary);
+    background: color-mix(in srgb, var(--entry) 65%, #d59b3b);
+}
