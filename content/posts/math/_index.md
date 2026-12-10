@@ -8,3 +8,4 @@ These notes begin with the same four observations. First find the directions a m
 2. [Singular value decomposition]({{< relref "posts/math/02-singular-value-decomposition" >}})
 3. [Principal component analysis]({{< relref "posts/math/03-principal-component-analysis" >}})
 4. [Least squares]({{< relref "posts/math/04-least-squares" >}})
+5. [Jacobians and backpropagation]({{< relref "posts/math/05-jacobians-and-backpropagation" >}})
