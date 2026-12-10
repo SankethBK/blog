@@ -24,6 +24,25 @@ continuous batch:  run one iteration → remove finished requests → admit new 
 
 That small change in scheduling removes a large amount of avoidable waiting. It also forces us to be precise about what can be batched, what must remain request-specific, and why an empty batch slot does not automatically mean there is enough GPU memory.
 
+
+> **What is Prefilling?**
+>
+> So far we've been thinking of LLM's as next word generator. But how does it gets the first word? 
+>
+> Let's say the user's prompt is "The cat sat on the", in this case the user's prompt makes LLM's work more like a next word predictor. But what if he asks "Can you write a poem?" can it still be treated as next word generator? 
+>
+> The answer is yes. Because from training, the model has actually learnt what a poem means and attention will enrich the last word "poem" with previous keys and values which will be used to generate the next token. This is called prefilling. Notice how prefilling is more like training without backpropagation because we are processing several tokens at once. 
+>
+> We can see that prefilling step is different than normal next token generation step. Because we need to parse whole sentence, generate its keys and values which will enrich the last token and prefix the next token. Although prefilling ends up predicting a next token as well, the work involved is more. But once prefilling is done, all the keys and values are cached and each next token will have pretty much constant cost (it will slightly increase with increasing k and v's).
+>
+> 
+> While scheduling multiple requests, we previous learnt passing them at once has advantages as GPU gets more parallel compute work. It sounds like a natural choice to vacate the slot of a request which completed and load it with a new request rather than waiting for everyone to complete to load a full new batch (here requests mean prompts). 
+>
+> The advantage of fixed batching is its simplicity we load a set of prompts and keep running them iteratively until all of them are completed. We can already see things we need to do if we want to load a new prompt in between
+> - The prefilling step for new prompt will take more work. genrating keys and values which won't naturally fit in with operations of other requests which just generating next tokens, so some GPU paralleism is lost for performing this extra work solely for this. 
+> - Discard the old prompt's KV cache and rebuild it for the new one.
+
+
 ---
 
 ## 1. Start with three requests
@@ -100,6 +119,8 @@ The throughput calculation is just $7$ tokens divided by $0.060$ or $0.040$ seco
 
 These are not benchmark results. Real iteration durations depend on batch size, prefill length, cache lengths, kernels, and hardware. The arithmetic shows why the schedule can help; it does not replace measuring the actual system.
 
+> The math here just shows what we read in theory: utilizing the gap right after A's request is completed gives better throughput. B took 40ms in both, becuase it had to generate 4 tokens.
+
 ---
 
 ## 2. What exactly is an engine iteration?
@@ -130,6 +151,8 @@ One iteration can contain different kinds of work:
 The scheduler chooses the work. The model executes it. The sampler chooses tokens independently for the relevant rows. Then the engine updates each request's text and cache before choosing the next batch.
 
 Continuous batching means this loop can change membership every time around. It does **not** mean that a running GPU kernel is interrupted whenever a new HTTP request arrives.
+
+> This is hinting at an upcoming problem, because of unequal work share, prompts which just need one simple deocidng on each step gets needlessly stalled (for eg: when a large user prompt joins in between and there is huge prefilling work).
 
 ---
 
@@ -173,6 +196,8 @@ stack again:             [ attention output for B ]
 Allowing C's softmax to include B's keys would not be an optimization. It would compute a different model over a different context.
 
 An implementation can pad and mask the ragged sequences, or call an attention kernel that accepts separate sequence boundaries and cache references. Orca calls the ability to batch the other operations while handling attention selectively **selective batching**.
+
+> This is exactly what i imagined. Any step which operates on input individually like `x -> x'` can be stacked, but attention step is different, there is dot product of different lengths involved at each steps. But once its done, the inputs are back to their original dimensions and can be stacked again. FFN by design works on individual inputs, so no issue stacking there.
 
 ### The row number is not the request identity
 
@@ -229,6 +254,17 @@ chunked prefill      = how can a long prompt be split across iterations?
 
 They are related scheduling tools, but they are not synonyms.
 
+> Token budget and chunked prefill sounded like same idea but they're different
+>
+> A **token budget** is the scheduler’s limit on how many **new input tokens** it can process in one iteration, across all requests. **Chunked prefill** lets a single prompt use part of that budget now and resume later.
+>
+> Say the budget is **8 tokens per iteration**. B needs **1** token for decode, leaving **7** positions for C’s **12-token prompt**.
+>
+> - The **budget** tells the scheduler that only 7 of C’s prompt tokens fit alongside B this iteration.
+> - **Chunked prefill** lets it process those 7 now, save their keys and values, and process the remaining 5 next time.
+>
+> You can have a budget without chunking. In that case, the scheduler can admit only **whole prompts** that fit. C’s 12-token prompt would need an iteration that allows at least 12 positions.
+
 ---
 
 ## 5. The metrics pull in different directions
@@ -270,6 +306,14 @@ admit more work
 This is why "maximize batch size" is not a complete serving policy. An interactive product may accept lower peak throughput to keep token streams smooth. An offline batch job may make the opposite choice.
 
 A useful evaluation reports the distribution, not just the average: median and tail TTFT, ITL, end-to-end latency, and throughput under a stated arrival pattern. Two schedules with the same mean latency can feel very different if one has much worse tail behavior.
+
+> This is the batch API that AI providers give discount for: you bundle the requests for submission, and the provider handles the GPU batching. It can take as long as 1 day. 
+>
+> An offline job can wait, so the provider has more flexibility about when to run it. A live chat cares about how soon the first token arrives and how smoothly the rest stream in.
+>
+> There are two levels of “batching” here:
+> - At the API level, you group requests into a job. Each request can still have its own prompt. For example, OpenAI’s Batch API takes a file of individual requests, runs them asynchronously, and offers a 50% discount with a 24-hour completion window. OpenAI Batch API docs
+> - At the GPU level, the provider’s scheduler decides what runs together in each forward pass. Your job might contain 1,000 requests, and the scheduler can work through them in smaller groups. Continuous batching is one way to manage those groups, and it can also group live requests that arrived separately
 
 ---
 
