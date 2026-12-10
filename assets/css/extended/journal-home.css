@@ -1,0 +1,192 @@
+.main:has(.journal-home) {
+    max-width: var(--nav-width);
+}
+
+.journal-home {
+    --journal-accent: #8b422e;
+    --journal-line: color-mix(in srgb, var(--primary) 16%, transparent);
+    --journal-serif: Georgia, "Times New Roman", serif;
+    padding-block: clamp(20px, 5vw, 60px) 40px;
+}
+
+.dark .journal-home {
+    --journal-accent: #f0a68d;
+}
+
+.journal-intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 22px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--journal-line);
+}
+
+.journal-intro h1 {
+    font-family: var(--journal-serif);
+    font-size: clamp(2.65rem, 7vw, 4.6rem);
+    font-weight: normal;
+    line-height: 1.02;
+    letter-spacing: -.05em;
+}
+
+.journal-intro p {
+    max-width: 42ch;
+    margin-top: 14px;
+    color: var(--secondary);
+    font-size: 1.05rem;
+}
+
+.journal-archive {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px;
+    border: 1px solid var(--journal-line);
+    border-radius: var(--radius);
+    font-size: .84rem;
+    font-weight: 600;
+}
+
+.journal-section-title {
+    margin-bottom: 15px;
+    font-size: .84rem;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+
+.journal-intro + section,
+.journal-lists {
+    margin-top: 30px;
+}
+
+.journal-tracks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.journal-track {
+    --track-accent: var(--journal-accent);
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: color-mix(in srgb, var(--entry) 94%, var(--track-accent));
+    border: 1px solid var(--journal-line);
+    border-top: 3px solid var(--track-accent);
+    border-radius: var(--radius);
+}
+
+.journal-track--labs { --track-accent: #386657; }
+.journal-track--math { --track-accent: #655288; }
+.dark .journal-track--labs { --track-accent: #91cbb3; }
+.dark .journal-track--math { --track-accent: #c3acee; }
+
+.journal-track h3 {
+    font-family: var(--journal-serif);
+    font-size: clamp(1.32rem, 2.4vw, 1.65rem);
+    font-weight: normal;
+    line-height: 1.1;
+    letter-spacing: -.025em;
+}
+
+.journal-track h3 a {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.journal-track h3 span {
+    color: var(--track-accent);
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.journal-track p {
+    margin: 10px 0 20px;
+    color: var(--secondary);
+    font-size: .91rem;
+    line-height: 1.5;
+}
+
+.journal-track-start {
+    display: grid;
+    gap: 3px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--journal-line);
+    font-size: .84rem;
+}
+
+.journal-track-start span {
+    color: var(--secondary);
+    font-size: .75rem;
+}
+
+.journal-track-start a,
+.journal-more {
+    font-weight: 600;
+}
+
+.journal-lists {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: clamp(25px, 5vw, 58px);
+}
+
+.journal-lists ul {
+    list-style: none;
+    border-top: 1px solid var(--journal-line);
+}
+
+.journal-lists li {
+    border-bottom: 1px solid var(--journal-line);
+    font-size: .92rem;
+    line-height: 1.4;
+}
+
+.journal-recent li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.journal-lists li a {
+    display: block;
+    padding-block: 10px;
+}
+
+.journal-recent time {
+    flex-shrink: 0;
+    color: var(--secondary);
+    font-size: .75rem;
+}
+
+.journal-more {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--journal-accent);
+    font-size: .84rem;
+}
+
+.journal-home a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.journal-home a:focus-visible {
+    outline: 2px solid var(--journal-accent);
+    outline-offset: 4px;
+}
+
+@media (max-width: 700px) {
+    .journal-tracks,
+    .journal-lists {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .journal-track p {
+        margin-bottom: 14px;
+    }
+}

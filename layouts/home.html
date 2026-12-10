@@ -1,0 +1,78 @@
+{{ define "main" }}
+{{ $archive := site.GetPage "/archives" }}
+{{ $posts := where site.RegularPages "Section" "posts" }}
+{{ $posts = where $posts "Params.hiddenInHomeList" "ne" true }}
+{{ $tracks := slice
+    (dict "path" "/posts/ml" "title" "ML & LLM notes" "theme" "notes" "intro" "From backpropagation to how language models train, decode, and serve tokens." "start" "/posts/ml/2026-09-07-ml-refresher-linear-logistic-regression" "startLabel" "Linear and logistic regression")
+    (dict "path" "/posts/ml/labs" "title" "ML labs" "theme" "labs" "intro" "Run small experiments, from inspecting MNIST weights to measuring a decoder’s KV cache." "start" "/posts/ml/labs/2026-10-19-lab-1-mnist-from-pixels-to-neural-network" "startLabel" "Lab 1.1 · MNIST from scratch")
+    (dict "path" "/posts/math" "title" "Math from first principles" "theme" "math" "intro" "Work through eigenvectors, low-rank approximations, derivatives, and loss functions." "start" "/posts/math/01-eigenvectors" "startLabel" "Eigenvectors and eigenvalues")
+}}
+{{ $topics := slice
+    (dict "title" "Performance engineering" "path" "/categories/performance-engineering")
+    (dict "title" "GPU & CUDA" "path" "/categories/gpu")
+    (dict "title" "Operating systems" "path" "/categories/operating-systems")
+    (dict "title" "CPU architecture" "path" "/categories/cpu")
+    (dict "title" "Chess engines" "path" "/categories/chess-engines")
+    (dict "title" "Rust" "path" "/categories/rust")
+    (dict "title" "Reverse engineering" "path" "/categories/reverse-engineering")
+}}
+
+<div class="journal-home">
+    <header class="journal-intro">
+        <div>
+            <h1>Notes &amp; experiments</h1>
+            <p>A learning journal on machine learning, math, and computer systems.</p>
+        </div>
+        {{ with $archive }}<a class="journal-archive" href="{{ .RelPermalink }}">Chronological archive <span aria-hidden="true">↗</span></a>{{ end }}
+    </header>
+
+    <section aria-labelledby="reading-tracks">
+        <h2 class="journal-section-title" id="reading-tracks">Reading tracks</h2>
+        <div class="journal-tracks">
+            {{ range $tracks }}
+                {{ $track := . }}
+                {{ with site.GetPage .path }}
+                    <article class="journal-track journal-track--{{ $track.theme }}">
+                        <h3><a href="{{ .RelPermalink }}">{{ $track.title }} <span aria-hidden="true">↗</span></a></h3>
+                        <p>{{ $track.intro }}</p>
+                        {{ with site.GetPage $track.start }}
+                            <div class="journal-track-start">
+                                <span>Start here</span>
+                                <a href="{{ .RelPermalink }}">{{ $track.startLabel }}</a>
+                            </div>
+                        {{ end }}
+                    </article>
+                {{ end }}
+            {{ end }}
+        </div>
+    </section>
+
+    <div class="journal-lists">
+        <section aria-labelledby="recent-posts">
+            <h2 class="journal-section-title" id="recent-posts">Recent posts</h2>
+            <ul class="journal-recent">
+                {{ range first 6 $posts.ByDate.Reverse }}
+                    <li>
+                        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+                        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "Jan 2, 2006" }}</time>
+                    </li>
+                {{ end }}
+            </ul>
+            {{ with $archive }}<a class="journal-more" href="{{ .RelPermalink }}">All posts by date <span aria-hidden="true">→</span></a>{{ end }}
+        </section>
+
+        <nav aria-labelledby="more-topics">
+            <h2 class="journal-section-title" id="more-topics">More topics</h2>
+            <ul class="journal-topics">
+                {{ range $topics }}
+                    {{ $topic := . }}
+                    {{ with site.GetPage .path }}
+                        <li><a href="{{ .RelPermalink }}">{{ $topic.title }}</a></li>
+                    {{ end }}
+                {{ end }}
+            </ul>
+            {{ with site.GetPage "/categories" }}<a class="journal-more" href="{{ .RelPermalink }}">All categories <span aria-hidden="true">→</span></a>{{ end }}
+        </nav>
+    </div>
+</div>
+{{ end }}

@@ -1,0 +1,32 @@
+{{ define "main" }}
+<header class="page-header">
+    <h1>{{ .Title }}</h1>
+</header>
+<div class="post-content">
+    {{ .Content }}
+    {{ $pages := .RegularPages.ByDate }}
+    {{ if .Params.labOrder }}
+        {{ $labs := slice }}
+        {{ range $pages }}
+            {{ $number := findRE `^Lab \d+\.\d+:` .Title }}
+            {{ $order := 0 }}
+            {{ with $number }}
+                {{ $parts := findRE `\d+` (index . 0) }}
+                {{ $order = add (mul 1000 (int (index $parts 0))) (int (index $parts 1)) }}
+            {{ end }}
+            {{ $labs = $labs | append (dict "page" . "order" $order) }}
+        {{ end }}
+        <ol>
+            {{ range sort $labs "order" }}
+                <li><a href="{{ .page.RelPermalink }}">{{ .page.Title }}</a></li>
+            {{ end }}
+        </ol>
+    {{ else }}
+        <ol>
+            {{ range $pages }}
+                <li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+            {{ end }}
+        </ol>
+    {{ end }}
+</div>
+{{ end }}
