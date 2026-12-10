@@ -1,0 +1,113 @@
+[
+  {
+    "name": "quantized_decode_effects",
+    "step": null,
+    "time": "2026-12-10 16:15:03",
+    "metrics": {},
+    "arrays": {
+      "repository": [],
+      "revision": [],
+      "prompt": [],
+      "input_ids": [
+        1,
+        5
+      ],
+      "teacher_forced_id": [
+        1,
+        1
+      ],
+      "exact_top": [],
+      "exact_top_text": [],
+      "variant": [
+        7
+      ],
+      "top": [
+        7
+      ],
+      "top_text": [
+        7
+      ],
+      "top_matches": [
+        7
+      ],
+      "max_logit_error": [
+        7
+      ],
+      "mean_logit_error": [
+        7
+      ],
+      "kl_from_exact": [
+        7
+      ],
+      "probability_of_exact_top": [
+        7
+      ],
+      "key_relative_rms": [
+        7
+      ],
+      "value_relative_rms": [
+        7
+      ]
+    }
+  },
+  {
+    "name": "cache_tensor_errors",
+    "step": null,
+    "time": "2026-12-10 16:15:03",
+    "metrics": {},
+    "arrays": {
+      "variant": [
+        7
+      ],
+      "key_by_layer": [
+        7,
+        36
+      ],
+      "value_by_layer": [
+        7,
+        36
+      ]
+    }
+  },
+  {
+    "name": "cache_memory_payload",
+    "step": null,
+    "time": "2026-12-10 16:15:03",
+    "metrics": {},
+    "arrays": {
+      "token_counts": [
+        5
+      ],
+      "values": [
+        5
+      ],
+      "scales": [
+        5
+      ],
+      "bf16_bytes": [
+        5
+      ],
+      "int8_bytes": [
+        5
+      ],
+      "int4_bytes": [
+        5
+      ],
+      "prompt_values": [
+        1
+      ],
+      "prompt_scales": [
+        1
+      ],
+      "prompt_bf16_bytes": [
+        1
+      ],
+      "prompt_int8_bytes": [
+        1
+      ],
+      "prompt_int4_bytes": [
+        1
+      ]
+    }
+  }
+]
