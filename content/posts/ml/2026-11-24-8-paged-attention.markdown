@@ -14,10 +14,10 @@ The obvious approach is to give each request one contiguous GPU buffer, perhaps 
 **PagedAttention** divides the KV cache into fixed-size blocks. A request's blocks are consecutive from the request's point of view, but they can live anywhere in physical GPU memory. A small **block table** translates each logical block number to a physical block.
 
 ```text
-request's view:       logical block 0 → logical block 1 → logical block 2
-                           │               │               │
-block table:               ▼               ▼               ▼
-GPU memory:           physical block 4  physical block 0  physical block 5
+request's view:     logical 0   logical 1   logical 2
+                        │           │           │
+block table:            ▼           ▼           ▼
+GPU cache pool:     physical 4  physical 0  physical 5
 ```
 
 The attention formula does not change. The positions do not change. The keys and values do not become smaller. What changes is the address translation between a token's logical history and the physical memory holding its K/V tensors.
@@ -33,12 +33,13 @@ Start with a deliberately tiny GPU cache containing room for **24 token position
 Before A finishes, A and B each occupy eight positions:
 
 ```text
-physical block        0       1       2       3       4       5
+physical block         0       1       2       3       4       5
                    ┌───────┬───────┬───────┬───────┬───────┬───────┐
-before A finishes  │ A A A A│ A A A A│ B B B B│ B B B B│ . . . .│ . . . .│
+before A finishes  │A A A A│A A A A│B B B B│B B B B│. . . .│. . . .│
                    └───────┴───────┴───────┴───────┴───────┴───────┘
 
-after A finishes   │ . . . .│ . . . .│ B B B B│ B B B B│ . . . .│ . . . .│
+                   ┌───────┬───────┬───────┬───────┬───────┬───────┐
+after A finishes   │. . . .│. . . .│B B B B│B B B B│. . . .│. . . .│
                    └───────┴───────┴───────┴───────┴───────┴───────┘
 ```
 
@@ -60,8 +61,9 @@ The allocator could move B's tensors to join the free regions, but that means co
 Suppose we avoid repeated allocation by reserving each request's maximum possible length on arrival. If A has used only 8 positions in a 16-position reservation, the other 8 positions cannot be given to B or C.
 
 ```text
-A's contiguous reservation:  A A A A A A A A . . . . . . . .
-                             └──── used ────┘ └─ reserved ─┘
+A's contiguous reservation
+A A A A A A A A . . . . . . . .
+└──── used ───┘ └── reserved ─┘
 ```
 
 Those unused positions may become useful if A grows. Until then, they are stranded inside A's allocation. This is **internal fragmentation**: memory owned by a request but not currently holding useful cache data.
@@ -86,22 +88,22 @@ The first two blocks are full. The third contains two valid tokens and two unuse
 Assign C physical blocks 0, 1, and 4. B remains exactly where it was.
 
 ```text
-C's logical block       0       1       2
-C's block table         0       1       4
+C's logical block        0       1       2
+C's block table          0       1       4
 
-physical block          0       1       2       3       4       5
+physical block           0       1       2       3       4       5
                      ┌───────┬───────┬───────┬───────┬───────┬───────┐
-contents             │ C C C C│ C C C C│ B B B B│ B B B B│ C C . .│ . . . .│
+contents             │C C C C│C C C C│B B B B│B B B B│C C . .│. . . .│
                      └───────┴───────┴───────┴───────┴───────┴───────┘
-C token indices       0 1 2 3  4 5 6 7                8 9
+C token indices       0 1 2 3 4 5 6 7                 8 9
 ```
 
 C sees one ordinary logical sequence:
 
 ```text
-logical token positions:  0  1  2  3  4  5  6  7  8  9
-logical blocks:          └──── block 0 ────┘└──── block 1 ────┘└ block 2 ┘
-physical blocks:                  0                1              4
+logical token positions   │0 1 2 3│4 5 6 7│8 9│
+logical block             │   0   │   1   │ 2 │
+physical block            │   0   │   1   │ 4 │
 ```
 
 The physical block numbers are not monotonic, and they do not need to be. The block table $P_C$ stores the mapping:
@@ -143,17 +145,17 @@ The same logical-to-physical mapping can be used at every Transformer layer, whi
 C's next two generated tokens occupy positions 10 and 11. Both fit in physical block 4:
 
 ```text
-C's block table:  [0, 1, 4]
-physical block 4: C C C C
-logical position: 8 9 10 11
+C's block table:   [0, 1, 4]
+physical block 4:  │ C│ C│ C│ C│
+logical position:  │ 8│ 9│10│11│
 ```
 
 Position 12 needs a fourth logical block. Physical block 5 is free, so append 5 to C's block table:
 
 ```text
-C's block table:  [0, 1, 4, 5]
-physical block 5: C . . .
-logical position: 12
+C's block table:   [0, 1, 4, 5]
+physical block 5:  │ C│ .│ .│ .│
+logical position:  │12│  │  │  │
 ```
 
 No old token moves. Blocks 0, 1, and 4 stay in place. The allocator changes only the table and writes the new K/V entries into the newly assigned block.
@@ -229,7 +231,7 @@ The crucial invariant is:
 
 ```text
 same logical tokens + same positions + same K/V values
-                    ↓
+                          ↓
 paged and contiguous attention compute the same mathematical result
 ```
 
@@ -258,11 +260,11 @@ The leading 2 pays for keys and values.
 Use the same settings as the KV-cache note, plus 16-token blocks:
 
 ```text
-layers                 L = 32
-KV heads               Hₖᵥ = 8
-head dimension         d_head = 128
-dtype                  FP16, e = 2 bytes
-block size             b = 16 tokens
+layers          L = 32
+KV heads        Hₖᵥ = 8
+head dimension  d_head = 128
+dtype           FP16, e = 2 bytes
+block size      b = 16 tokens
 ```
 
 Then:
@@ -318,12 +320,12 @@ Nor does paging change the model's context window. A model trained or configured
 The block table creates another opportunity. Suppose requests D and E begin with exactly the same prompt and use the same model. Their prompt K/V tensors are identical, so their block tables can initially reference the same physical blocks instead of storing two copies.
 
 ```text
-shared prompt:       logical block 0       logical block 1
-                         │                     │
-D's block table ─────────┼─────────────────────┤
-                         ▼                     ▼
-E's block table ───→ physical block 0     physical block 1
-                     reference count: 2   reference count: 2
+logical block index    0   1
+D's block table        0   1
+E's block table        0   1
+                       ↓   ↓
+physical block         0   1
+reference count        2   2
 ```
 
 This is useful for parallel sampling, beam-like branches, shared system prompts, and other workloads with common prefixes.
@@ -437,3 +439,13 @@ That leads to [AdamW]({{< relref "posts/ml/2026-11-24-9-adamw.markdown" >}}), fo
 **Reading:**
 
 - Kwon et al., [*Efficient Memory Management for Large Language Model Serving with PagedAttention*](https://arxiv.org/abs/2309.06180) (SOSP 2023) — the block-based KV-cache layout, PagedAttention kernel, sharing, and the vLLM serving system.
+
+---
+
+## Performance note: Are scattered KV blocks slower to read?
+
+C's block table is `[0, 1, 4]`. After reading block 1, the kernel needs block 4. But the GPU can still read efficiently **within** each block. Suppose a warp loads 32 adjacent 4-byte values from a 32-byte-aligned address inside block 4. On NVIDIA GPUs with compute capability 6.0 or higher, those loads can be served by four 32-byte transactions. Put the same aligned values in block 2 and the transaction count for that load stays the same. This is [CUDA memory coalescing]({{< relref "posts/gpu/2026-08-30-3-cuda-memory-coalescing.markdown" >}}). The hardware groups nearby addresses requested by the warp in the same load. [NVIDIA CUDA Best Practices Guide](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/#coalesced-access-to-global-memory)
+
+Read-ahead asks a different question. Can we start the *next* load before we need its data? A contiguous layout can compute that address directly. A paged kernel can look up block 4 ahead of time, but it still needs that table entry before it can issue the load. For the same token history, smaller blocks mean more entries to look up and less data to work through at each address.
+
+The original vLLM paper measured **20–26% higher attention-kernel latency** than FasterTransformer in its microbenchmark. That comparison includes block-table lookups, extra branches, and variable-length handling, so it gives us the cost of that implementation as a whole. In the paper's serving benchmarks, lower KV-cache waste let vLLM batch more requests and achieve higher throughput even with the slower attention kernel. [PagedAttention paper, §§6–7](https://arxiv.org/html/2309.06180#S7.SS1)
