@@ -434,7 +434,7 @@ The inference notes have now changed the execution around a fixed model: reuse o
 
 Return to the [language-model training note](/posts/ml/2026-09-20-3-training-a-language-model-end-to-end), where backpropagation produces a gradient for every parameter. Once that gradient arrives, what history does the optimizer retain, and how does it decide the size and direction of the next weight change?
 
-That leads to [AdamW]({{< relref "posts/ml/2026-11-24-9-adamw.markdown" >}}), following one weight through two optimizer updates.
+Start with [From SGD to Adam]({{< relref "posts/ml/2026-11-24-optimizers-from-sgd-to-adam.markdown" >}}), where we turn one gradient into a weight update and work out what changes when the optimizer remembers earlier batches.
 
 **Reading:**
 

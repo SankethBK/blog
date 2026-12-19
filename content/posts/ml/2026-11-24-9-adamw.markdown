@@ -7,9 +7,7 @@ tags: ["ml", "training", "optimization", "adamw", "gradients", "language-models"
 
 # AdamW: What Happens to One Weight After Backprop?
 
-The [PagedAttention note](/posts/ml/2026-11-24-8-paged-attention) ended a run of inference notes: all of those systems changed execution while the learned weights stayed fixed. Return now to the [language-model training note](/posts/ml/2026-09-20-3-training-a-language-model-end-to-end). A batch has gone through the model, cross-entropy has produced a scalar loss, and backpropagation has produced one gradient for every parameter.
-
-What happens next?
+In [From SGD to Adam]({{< relref "posts/ml/2026-11-24-optimizers-from-sgd-to-adam.markdown" >}}), we turned a batch gradient into a weight update and built Adam's two pieces of optimizer memory. Return to the training loop just after backpropagation has produced one gradient for every parameter. How do we use that history and also apply weight decay?
 
 With plain stochastic gradient descent, the answer is immediate: multiply the gradient by the learning rate and subtract it. AdamW keeps additional state. It remembers the recent direction and scale of each coordinate's gradients, normalizes its first estimates so zero initialization does not shrink them, and applies weight decay separately from the adaptive gradient update.
 
