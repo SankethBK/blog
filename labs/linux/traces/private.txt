@@ -1,0 +1,20 @@
+Linux 6.17.0-rc6 x86_64 page=4096
+pid=150 base=0x7f237fda0000 pages=1 offset=2
+pid=150 base=0x7f237fd9f000 pages=1 offset=2
+stage           pread  shared  private F
+initial         a      a       a       1
+initial, press Enter to continue
+pid=150 va=0x7f237fda0000 pfn=0x21c2 W=0
+pid=150 va=0x7f237fd9f000 pfn=0x21c2 W=0
+private write   a      a       b       0
+private write, press Enter to continue
+pid=150 va=0x7f237fda0000 pfn=0x21c2 W=0
+pid=150 va=0x7f237fd9f000 pfn=0x7f5b3 W=1
+before reread   private present=0 resident=1
+discarded, press Enter to continue
+pid=150 va=0x7f237fda0000 pfn=0x21c2 W=0
+pid=150 va=0x7f237fd9f000 absent at shift=12
+reread          a      a       a       1
+reread, press Enter to continue
+pid=150 va=0x7f237fda0000 pfn=0x21c2 W=0
+pid=150 va=0x7f237fd9f000 pfn=0x21c2 W=0

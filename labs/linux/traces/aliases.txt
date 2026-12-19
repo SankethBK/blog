@@ -1,0 +1,25 @@
+Linux 6.17.0-rc6 x86_64 page=4096
+pid=149 base=0x7f71cccf0000 pages=3 offset=0
+pid=149 base=0x7f71cccef000 pages=1 offset=2
+stage        A     B
+             R P   R P
+mapped       1 0   1 0
+mapped, press Enter to continue
+pid=149 va=0x7f71cccf2000 absent at shift=12
+pid=149 va=0x7f71cccef000 absent at shift=12
+read A       1 1   1 0
+read A, press Enter to continue
+pid=149 va=0x7f71cccf2000 pfn=0x350e W=0
+pid=149 va=0x7f71cccef000 absent at shift=12
+read B       1 1   1 1
+read B, press Enter to continue
+pid=149 va=0x7f71cccf2000 pfn=0x350e W=0
+pid=149 va=0x7f71cccef000 pfn=0x350e W=0
+discard A    1 0   1 1
+discard A, press Enter to continue
+pid=149 va=0x7f71cccf2000 absent at shift=12
+pid=149 va=0x7f71cccef000 pfn=0x350e W=0
+reread A     1 1   1 1
+reread A, press Enter to continue
+pid=149 va=0x7f71cccf2000 pfn=0x350e W=0
+pid=149 va=0x7f71cccef000 pfn=0x350e W=0

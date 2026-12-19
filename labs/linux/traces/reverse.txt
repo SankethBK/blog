@@ -1,0 +1,40 @@
+Linux 6.17.0-rc6 x86_64 page=4096
+pid=151 base=0x7fe02d213000 pages=2 offset=0
+MADV_NOHUGEPAGE unavailable; verify base pages in smaps
+stage            A  E   B  E
+parent before    42 1    7 1
+before fork, press Enter to continue
+pid=151 va=0x7fe02d213000 pfn=0x7f5d1 W=1
+pid=151 va=0x7fe02d214000 pfn=0x3513 W=1
+child pid=152
+parent forked    42 0    7 0
+both alive, before store, press Enter to continue
+pid=151 va=0x7fe02d213000 pfn=0x7f5d1 W=0
+pid=151 va=0x7fe02d214000 pfn=0x3513 W=0
+pid=152 va=0x7fe02d213000 pfn=0x7f5d1 W=0
+pid=152 va=0x7fe02d214000 pfn=0x3513 W=0
+pid=151 pgd=0xffff888005602000
+pid=152 pgd=0xffff888005109000
+target=0x7f5d1 index=0x7fe02d213
+pgd=0xffff888005602000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d213000 found=0x7f5d1 match=True
+pgd=0xffff888005109000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d213000 found=0x7f5d1 match=True
+target=0x3513 index=0x7fe02d214
+pgd=0xffff888005602000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d214000 found=0x3513 match=True
+pgd=0xffff888005109000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d214000 found=0x3513 match=True
+child before     42 0    7 0
+child after      99 1    7 0
+parent after     42 1    7 0
+both alive, after store, press Enter to continue
+pid=151 va=0x7fe02d213000 pfn=0x7f5d1 W=0
+pid=151 va=0x7fe02d214000 pfn=0x3513 W=0
+pid=152 va=0x7fe02d213000 pfn=0x351c W=1
+pid=152 va=0x7fe02d214000 pfn=0x3513 W=0
+pid=151 pgd=0xffff888005602000
+pid=152 pgd=0xffff888005109000
+target=0x7f5d1 index=0x7fe02d213
+pgd=0xffff888005602000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d213000 found=0x7f5d1 match=True
+pgd=0xffff888005109000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d213000 found=0x351c match=False
+target=0x3513 index=0x7fe02d214
+pgd=0xffff888005602000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d214000 found=0x3513 match=True
+pgd=0xffff888005109000 start=0x7fe02d213000 pgoff=0x7fe02d213 va=0x7fe02d214000 found=0x3513 match=True
+parent alone     42 1    7 1

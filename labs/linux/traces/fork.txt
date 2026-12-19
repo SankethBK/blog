@@ -1,0 +1,24 @@
+Linux 6.17.0-rc6 x86_64 page=4096
+pid=147 base=0x7f81f9caa000 pages=2 offset=0
+MADV_NOHUGEPAGE unavailable; verify base pages in smaps
+stage            A  E   B  E
+parent before    42 1    7 1
+before fork, press Enter to continue
+pid=147 va=0x7f81f9caa000 pfn=0x3521 W=1
+pid=147 va=0x7f81f9cab000 pfn=0x3529 W=1
+child pid=148
+parent forked    42 0    7 0
+both alive, before store, press Enter to continue
+pid=147 va=0x7f81f9caa000 pfn=0x3521 W=0
+pid=147 va=0x7f81f9cab000 pfn=0x3529 W=0
+pid=148 va=0x7f81f9caa000 pfn=0x3521 W=0
+pid=148 va=0x7f81f9cab000 pfn=0x3529 W=0
+child before     42 0    7 0
+child after      99 1    7 0
+parent after     42 1    7 0
+both alive, after store, press Enter to continue
+pid=147 va=0x7f81f9caa000 pfn=0x3521 W=0
+pid=147 va=0x7f81f9cab000 pfn=0x3529 W=0
+pid=148 va=0x7f81f9caa000 pfn=0x7f5e3 W=1
+pid=148 va=0x7f81f9cab000 pfn=0x3529 W=0
+parent alone     42 1    7 1
