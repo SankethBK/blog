@@ -1,0 +1,282 @@
+<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>From SGD to Adam: How Does an Optimizer Turn Gradients into Steps? | Sanketh's Blog</title><meta name=keywords content="ml,training,optimization,gradients,sgd,adam"><meta name=description content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/ml/2026-11-24-optimizers-from-sgd-to-adam/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.34d42fc8aaa0e2251c8a8afd59750e36f399954d4e97e96c0cea2a6c30cdb3c3.css integrity="sha256-NNQvyKqg4iUcior9WXUONvOZlU1Ol+lsDOoqbDDNs8M=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/ml/2026-11-24-optimizers-from-sgd-to-adam/><noscript><style>#theme-toggle,.top-link{display:none}</style></noscript><script>(()=>{const i=new Map([["system","System"],["light","Light"],["ice","Ice"],["dark","Dark"],["midnight","Midnight"],["forest","Forest"],["ember","Ember"]]),s="pref-theme",a=window.matchMedia("(prefers-color-scheme: dark)"),o=document.documentElement;let t="system",e;function r(){try{const e=localStorage.getItem(s);t=i.has(e)?e:"system"}catch{}}function n(){const n=t==="system"?a.matches?"dark":"light":t,s=n!=="light"&&n!=="ice";o.classList.toggle("dark",s),document.body?.classList.toggle("dark",s),n==="light"||n==="dark"?delete o.dataset.readingTheme:o.dataset.readingTheme=n,e&&(e.value=t)}r(),n(),document.addEventListener("DOMContentLoaded",()=>{const o=document.querySelector(".header .logo-switches");if(!o)return;e=document.createElement("select"),e.className="reading-theme-picker",e.setAttribute("aria-label","Reading theme");for(const[t,n]of i)e.add(new Option(n,t));e.addEventListener("change",()=>{t=e.value,n();try{localStorage.setItem(s,t)}catch{}}),o.prepend(e),n()}),a.addEventListener("change",n),window.addEventListener("storage",e=>{if(e.key!==s&&e.key!==null)return;r(),n()})})()</script><meta property="og:url" content="https://sankethbk.github.io/blog/posts/ml/2026-11-24-optimizers-from-sgd-to-adam/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?"><meta property="og:description" content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-24T00:01:30+05:30"><meta property="article:modified_time" content="2026-11-24T00:01:30+05:30"><meta property="article:tag" content="Ml"><meta property="article:tag" content="Training"><meta property="article:tag" content="Optimization"><meta property="article:tag" content="Gradients"><meta property="article:tag" content="Sgd"><meta property="article:tag" content="Adam"><meta name=twitter:card content="summary"><meta name=twitter:title content="From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?"><meta name=twitter:description content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"ML \u0026 LLM notes","item":"https://sankethbk.github.io/blog/posts/ml/"},{"@type":"ListItem","position":3,"name":"From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?","item":"https://sankethbk.github.io/blog/posts/ml/2026-11-24-optimizers-from-sgd-to-adam/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?","name":"From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?","description":"Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses.","keywords":["ml","training","optimization","gradients","sgd","adam"],"articleBody":"From SGD to Adam: How Does an Optimizer Turn Gradients into Steps? In the language-model training note, we computed a loss and backpropagated a gradient to every parameter. The PagedAttention note ended the inference detour by asking what happens when we start changing those parameters again.\nSay backpropagation returns $+4$ for one weight. Should we subtract $4$ from it? What if the next batch returns $-1$ ? The gradient tells us the local slope. The optimizer is the rule that turns that slope, and any history it has saved, into a change to the weight.\ncurrent weights + batch ↓ forward pass → loss → backpropagation → gradient ↓ learning rate → optimizer ← saved history, if any ↓ next weights 1. Why SGD counts as an optimizer Take one weight $w$ and a toy loss $L(w)=\\tfrac12 w^2$ . At $w_0=4$ , the loss is $8$ and the gradient is $g_1=L'(4)=4$ . Gradient descent uses a learning rate $\\eta\u003e0$ to decide how far to move against the gradient.\n$$w_t=w_{t-1}-\\eta g_t$$ With $\\eta=0.1$ , the new weight is $4-0.1(4)=3.6$ and the new loss is $6.48$ . That update rule is already a gradient-based optimizer. Backpropagation supplies $4$ . The optimizer uses it to choose the actual change, $-0.4$ . A large enough step can increase the loss even when its initial direction points downhill. With $\\eta=3$ , the same rule jumps to $-8$ , where the loss is $32$ .\nIn training, we usually have many examples. At step $t$ , let $g_t$ be the derivative of the mean loss on the examples selected for that step, evaluated at $w_{t-1}$ . The formula for updating the weight stays the same. What changes is where $g_t$ comes from.\nExamples used to compute one gradient Name The entire training set Full-batch gradient descent One randomly sampled example Stochastic gradient descent in the original sense A randomly sampled minibatch Minibatch SGD, usually shortened to SGD in deep learning The word stochastic refers to sampling the data. At the same weight, two batches can give different slopes. If their gradients are $+4$ and $-1$ , the full gradient for the union of those two equally sized batches would be $+1.5$ at that same weight. During a real SGD run the weight changes between batches, so consecutive gradients are evaluated at different points. Plain SGD uses only the current gradient for each update and keeps no gradient history.\n2. Momentum remembers which way the gradients were pointing Suppose two consecutive optimizer calls receive $g_1=+4$ and $g_2=-1$ . We will feed this same hypothetical pair to several rules to isolate what each one does. It is an input to the calculation, independent of any training trajectory.\nGive the optimizer one saved number, $u_t$ , the exponentially weighted average of signed gradients. Start with $u_0=0$ and let $\\beta\\in[0,1)$ control how much of the previous average to retain.\n$$u_t=\\beta u_{t-1}+(1-\\beta)g_t,\\qquad w_t=w_{t-1}-\\eta u_t$$ With $\\beta=0.5$ and $\\eta=0.1$ :\nStep Incoming gradient Stored $u_t$ Plain SGD change Momentum change 1 $+4$ $0.5(0)+0.5(4)=2$ $-0.4$ $-0.2$ 2 $-1$ $0.5(2)+0.5(-1)=0.5$ $+0.1$ $-0.05$ The second gradient pushes back, but the retained $+1$ in $u_2$ outweighs its contribution of $-0.5$ . The weight still decreases. When gradients alternate, their signed contributions can cancel. When they keep the same sign, they reinforce each other in the buffer. A larger $\\beta$ gives earlier gradients more influence. With $\\beta=0$ , the buffer is just $g_t$ and we recover plain SGD.\nThis is the moving-average convention for momentum. You may also see a buffer $b_t=\\beta b_{t-1}+g_t$ . Starting both at zero gives $u_t=(1-\\beta)b_t$ . Their step sizes match if the learning rate on $b_t$ is scaled by $1-\\beta$ .\nEven a zero gradient can leave a nonzero step if the buffer still has history. That inertia can carry the weight past a minimum. Could we check the slope where the stored momentum is about to take us?\n3. Nesterov checks the slope at the look-ahead point For constant $\\eta$ , write the previous weight displacement as $d_{t-1}=w_{t-1}-w_{t-2}$ . In the convention above, $d_{t-1}=-\\eta u_{t-1}$ . Both momentum rules carry forward the displacement $\\beta d_{t-1}$ . Ordinary momentum evaluates the gradient at the current weight. Nesterov momentum evaluates it after projecting the weight by that retained displacement.\nOrdinary momentum Nesterov momentum slope here slope here ↓ ↓ current weight ───────→ look-ahead weight retained displacement Let $L_t$ be the mean batch loss at step $t$ . In this look-ahead form, compute\n$$w_{\\mathrm{look}}=w_{t-1}+\\beta d_{t-1},\\qquad w_t=w_{\\mathrm{look}}-\\eta(1-\\beta)L_t'(w_{\\mathrm{look}}).$$ Return to $L(w)=\\tfrac12w^2$ . Suppose the current weight is $1$ , the previous displacement was $-2$ , and $\\beta=0.75$ , $\\eta=1$ . The retained displacement alone lands at $-0.5$ . Ordinary momentum sees slope $+1$ at the current point and adds $-0.25$ , ending at $-0.75$ . Nesterov sees slope $-0.5$ at the look-ahead point and adds $+0.125$ , ending at $-0.375$ . It still crosses zero in this example, but the correction pulls back once the look-ahead point crosses the minimum.\n4. RMSprop remembers the size of recent gradients Momentum changes how we use gradient signs across time. A separate problem appears when different weights live on very different scales. Take $L(x,y)=\\tfrac12(x^2+100y^2)$ . At $(1,1)$ the gradient is $(1,100)$ . Plain gradient descent with $\\eta=0.015$ moves to $(0.985,-0.5)$ and then to $(0.970225,0.25)$ . The $y$ coordinate keeps crossing zero while $x$ makes small progress.\nRMSprop gives each coordinate its own scale estimate. For one coordinate, keep a running average $s_t$ of squared gradients, starting at $s_0=0$ . Let $\\rho\\in[0,1)$ be its retention factor and $\\epsilon\u003e0$ a small constant to keep the denominator nonzero.\n$$s_t=\\rho s_{t-1}+(1-\\rho)g_t^2,\\qquad w_t=w_{t-1}-\\eta\\frac{g_t}{\\sqrt{s_t}+\\epsilon}.$$ The square keeps large positive and negative gradients from canceling in the scale estimate. The square root brings that estimate back to gradient units. A coordinate with a large recent gradient scale gets a smaller multiplier $\\eta/(\\sqrt{s_t}+\\epsilon)$ . On the first step of the two-coordinate example, with $\\rho=0.5$ , the denominators differ by a factor of $100$ if we ignore $\\epsilon$ . Both coordinates then move by about $0.0212$ with the same $\\eta=0.015$ .\nFor our $+4,-1$ pair, $\\rho=0.5$ gives $s_1=8$ and $s_2=4.5$ . The second step uses $-1/\\sqrt{4.5}$ as its scaled gradient when $\\epsilon$ is negligible. The weight increases, as in plain SGD, because the numerator is still the current gradient. RMSprop without momentum remembers magnitude and takes direction from the current batch.\n5. AdaGrad accumulates the squared gradients Keep the same basic update, but replace the decaying average in the denominator with a cumulative sum $a_t$ starting at $a_0=0$ .\n$$a_t=a_{t-1}+g_t^2,\\qquad w_t=w_{t-1}-\\eta\\frac{g_t}{\\sqrt{a_t}+\\epsilon}.$$ With $+4,-1$ , the totals are $16$ and $17$ . The initial large gradient remains in the denominator with its full contribution. If the next few gradients are zero, the AdaGrad total stays at $17$ , while the RMSprop estimate halves each step when $\\rho=0.5$ . AdaGrad’s effective multiplier can only stay constant or decrease for a fixed $\\eta$ . That can leave comparatively larger multipliers for coordinates that have received few nonzero gradients. It can also leave a frequently updated coordinate with a very small multiplier late in training.\n6. Adam combines signed history and scale history Could we use the signed history to decide which way to move and the squared history to decide how strongly to move? Adam keeps both, with separate retention factors $\\beta_1,\\beta_2\\in[0,1)$ and zero initialization $m_0=v_0=0$ .\n$$m_t=\\beta_1m_{t-1}+(1-\\beta_1)g_t,\\qquad v_t=\\beta_2v_{t-1}+(1-\\beta_2)g_t^2.$$ $m_t$ tracks the first moment, an average of signed gradients. $v_t$ tracks the second raw moment, an average of squared gradients. Adam corrects each average for its initial zero before using it.\nsigned gradient → average → correct → numerator ↗ │ batch gradient ÷ → scale by −η → weight change ↘ │ squared gradient → average → correct → √ then + ε Take the same $+4,-1$ pair and set both retention factors to $0.5$ . After two steps, the signed average expands to\n$$m_2=0.25m_0+0.25g_1+0.50g_2.$$ The two gradients we actually saw have weights $0.25$ and $0.50$ . Those weights add up to $0.75$ because the remaining $0.25$ still belongs to the initial $m_0$ . Dividing the whole sum by $0.75$ divides each coefficient by $0.75$ . Each coefficient still multiplies its own gradient.\n$$\\frac{0.25(4)+0.50(-1)}{0.75} =\\frac13(4)+\\frac23(-1)=\\frac23.$$ The latest gradient still gets twice the weight of the earlier one. Their shares now add up to one. The squared average is $v_2=0.25(16)+0.50(1)=4.5$ , so its corrected value is $4.5/0.75=6$ .\nAfter $t$ steps, the weight still on each initial zero is its retention factor raised to $t$ . That leaves $1-\\beta_1^t$ and $1-\\beta_2^t$ for the observed gradients and squares, respectively. Adam’s complete step is\n$$\\hat m_t=\\frac{m_t}{1-\\beta_1^t},\\qquad \\hat v_t=\\frac{v_t}{1-\\beta_2^t},\\qquad w_t=w_{t-1}-\\eta\\frac{\\hat m_t}{\\sqrt{\\hat v_t}+\\epsilon}.$$ At step two, $\\hat m_2=2/3$ and $\\hat v_2=6$ . With $\\eta=0.1$ and negligible $\\epsilon$ , the change is about $-0.0272$ . The latest gradient is negative and the weight still decreases. The signed history determines the direction, and the squared history scales the step. For a whole weight matrix, these histories have the same shape as the matrix and the arithmetic works entry by entry.\n7. What a benchmark can tell us The video ends by comparing optimizers on training tasks. The calculations here expose individual steps. They cannot rank optimizers across models or datasets. Even for one task, decide what a comparison is measuring. Steps to a target training loss, wall-clock time to that target, and final validation loss answer different questions.\nWe can now ask what happens if we also want to shrink weights during training. Adding a penalty to the loss sends its gradient through Adam’s two histories. Applying decay directly to the weight gives it a separate step. The next note follows two complete updates to see how those choices differ. AdamW: What Happens to One Weight After Backprop?\nTry it on paper In the $+4,-1$ example with $\\beta=0.5$ , how negative would $g_2$ have to be for momentum to increase the weight on step two? If both observed gradients were $+4$ , what would the corrected $\\hat m_2$ be? What would the raw $m_2$ be? After a sudden large gradient followed by small gradients, which scale estimate recovers, RMSprop’s or AdaGrad’s? Use their recurrences to explain why. Reading The video that sets the order for this note. The linked timestamp lands in the Adam section. Sourish Kundu, Who’s Adam and What’s He Optimizing? A reference for gradient descent variants, momentum, and adaptive methods. Sebastian Ruder, An Overview of Gradient Descent Optimization Algorithms The original Adam algorithm and its initialization correction. Kingma and Ba, Adam: A Method for Stochastic Optimization ","wordCount":"1742","inLanguage":"en","datePublished":"2026-11-24T00:01:30+05:30","dateModified":"2026-11-24T00:01:30+05:30","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/ml/2026-11-24-optimizers-from-sgd-to-adam/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches></div></div><ul id=menu><li><a href=https://sankethbk.github.io/blog/search/ title=Search><span>Search</span></a></li></ul></nav></header><main class=main><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js onload='renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1}],throwOnError:!1})'></script><script type=module>
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+  document.querySelectorAll('pre > code.language-mermaid').forEach((codeEl) => {
+    const host = codeEl.closest('div.highlight') || codeEl.parentElement;
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid';
+    pre.textContent = codeEl.textContent;
+    host.replaceWith(pre);
+  });
+  mermaid.run({ querySelector: '.mermaid' });
+</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?</h1><div class=post-description>Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses.</div><div class=post-meta><span title='2026-11-24 00:01:30 +0530 +0530'>November 24, 2026</span>&nbsp;·&nbsp;9 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/ml/2026-11-24-optimizers-from-sgd-to-adam.markdown rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#from-sgd-to-adam-how-does-an-optimizer-turn-gradients-into-steps aria-label="From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?">From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?</a><ul><li><a href=#1-why-sgd-counts-as-an-optimizer aria-label="1. Why SGD counts as an optimizer">1. Why SGD counts as an optimizer</a></li><li><a href=#2-momentum-remembers-which-way-the-gradients-were-pointing aria-label="2. Momentum remembers which way the gradients were pointing">2. Momentum remembers which way the gradients were pointing</a></li><li><a href=#3-nesterov-checks-the-slope-at-the-look-ahead-point aria-label="3. Nesterov checks the slope at the look-ahead point">3. Nesterov checks the slope at the look-ahead point</a></li><li><a href=#4-rmsprop-remembers-the-size-of-recent-gradients aria-label="4. RMSprop remembers the size of recent gradients">4. RMSprop remembers the size of recent gradients</a></li><li><a href=#5-adagrad-accumulates-the-squared-gradients aria-label="5. AdaGrad accumulates the squared gradients">5. AdaGrad accumulates the squared gradients</a></li><li><a href=#6-adam-combines-signed-history-and-scale-history aria-label="6. Adam combines signed history and scale history">6. Adam combines signed history and scale history</a></li><li><a href=#7-what-a-benchmark-can-tell-us aria-label="7. What a benchmark can tell us">7. What a benchmark can tell us</a><ul><li><a href=#try-it-on-paper aria-label="Try it on paper">Try it on paper</a></li><li><a href=#reading aria-label=Reading>Reading</a></li></ul></li></ul></li></ul></div></details></div><div class=post-content><h1 id=from-sgd-to-adam-how-does-an-optimizer-turn-gradients-into-steps>From SGD to Adam: How Does an Optimizer Turn Gradients into Steps?<a hidden class=anchor aria-hidden=true href=#from-sgd-to-adam-how-does-an-optimizer-turn-gradients-into-steps>#</a></h1><p>In the <a href=/blog/posts/ml/2026-09-20-3-training-a-language-model-end-to-end/>language-model training note</a>, we computed a loss and backpropagated a gradient to every parameter. The <a href=/blog/posts/ml/2026-11-24-8-paged-attention/>PagedAttention note</a> ended the inference detour by asking what happens when we start changing those parameters again.</p><p>Say backpropagation returns
+$+4$
+for one weight. Should we subtract
+$4$
+from it? What if the next batch returns
+$-1$
+? The gradient tells us the local slope. The <strong>optimizer</strong> is the rule that turns that slope, and any history it has saved, into a change to the weight.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>current weights + batch
+</span></span><span style=display:flex><span>         ↓
+</span></span><span style=display:flex><span>  forward pass → loss → backpropagation → gradient
+</span></span><span style=display:flex><span>                                              ↓
+</span></span><span style=display:flex><span>                       learning rate → optimizer ← saved history, if any
+</span></span><span style=display:flex><span>                                              ↓
+</span></span><span style=display:flex><span>                                         next weights
+</span></span></code></pre></div><h2 id=1-why-sgd-counts-as-an-optimizer>1. Why SGD counts as an optimizer<a hidden class=anchor aria-hidden=true href=#1-why-sgd-counts-as-an-optimizer>#</a></h2><p>Take one weight
+$w$
+and a toy loss
+$L(w)=\tfrac12 w^2$
+. At
+$w_0=4$
+, the loss is
+$8$
+and the gradient is
+$g_1=L'(4)=4$
+. Gradient descent uses a learning rate
+$\eta>0$
+to decide how far to move against the gradient.</p>$$w_t=w_{t-1}-\eta g_t$$<p>With
+$\eta=0.1$
+, the new weight is
+$4-0.1(4)=3.6$
+and the new loss is
+$6.48$
+. <strong>That update rule is already a gradient-based optimizer.</strong> Backpropagation supplies
+$4$
+. The optimizer uses it to choose the actual change,
+$-0.4$
+. A large enough step can increase the loss even when its initial direction points downhill. With
+$\eta=3$
+, the same rule jumps to
+$-8$
+, where the loss is
+$32$
+.</p><p>In training, we usually have many examples. At step
+$t$
+, let
+$g_t$
+be the derivative of the mean loss on the examples selected for that step, evaluated at
+$w_{t-1}$
+. The formula for updating the weight stays the same. What changes is where
+$g_t$
+comes from.</p><table><thead><tr><th>Examples used to compute one gradient</th><th>Name</th></tr></thead><tbody><tr><td>The entire training set</td><td>Full-batch gradient descent</td></tr><tr><td>One randomly sampled example</td><td>Stochastic gradient descent in the original sense</td></tr><tr><td>A randomly sampled minibatch</td><td>Minibatch SGD, usually shortened to SGD in deep learning</td></tr></tbody></table><p>The word <em>stochastic</em> refers to sampling the data. At the same weight, two batches can give different slopes. If their gradients are
+$+4$
+and
+$-1$
+, the full gradient for the union of those two equally sized batches would be
+$+1.5$
+<strong>at that same weight</strong>. During a real SGD run the weight changes between batches, so consecutive gradients are evaluated at different points. Plain SGD uses only the current gradient for each update and keeps no gradient history.</p><h2 id=2-momentum-remembers-which-way-the-gradients-were-pointing>2. Momentum remembers which way the gradients were pointing<a hidden class=anchor aria-hidden=true href=#2-momentum-remembers-which-way-the-gradients-were-pointing>#</a></h2><p>Suppose two consecutive optimizer calls receive
+$g_1=+4$
+and
+$g_2=-1$
+. We will feed this same hypothetical pair to several rules to isolate what each one does. It is an input to the calculation, independent of any training trajectory.</p><p>Give the optimizer one saved number,
+$u_t$
+, the exponentially weighted average of signed gradients. Start with
+$u_0=0$
+and let
+$\beta\in[0,1)$
+control how much of the previous average to retain.</p>$$u_t=\beta u_{t-1}+(1-\beta)g_t,\qquad w_t=w_{t-1}-\eta u_t$$<p>With
+$\beta=0.5$
+and
+$\eta=0.1$
+:</p><table><thead><tr><th style=text-align:right>Step</th><th style=text-align:right>Incoming gradient</th><th style=text-align:right>Stored
+$u_t$</th><th style=text-align:right>Plain SGD change</th><th style=text-align:right>Momentum change</th></tr></thead><tbody><tr><td style=text-align:right>1</td><td style=text-align:right>$+4$</td><td style=text-align:right>$0.5(0)+0.5(4)=2$</td><td style=text-align:right>$-0.4$</td><td style=text-align:right>$-0.2$</td></tr><tr><td style=text-align:right>2</td><td style=text-align:right>$-1$</td><td style=text-align:right>$0.5(2)+0.5(-1)=0.5$</td><td style=text-align:right>$+0.1$</td><td style=text-align:right>$-0.05$</td></tr></tbody></table><p>The second gradient pushes back, but the retained
+$+1$
+in
+$u_2$
+outweighs its contribution of
+$-0.5$
+. The weight still decreases. When gradients alternate, their signed contributions can cancel. When they keep the same sign, they reinforce each other in the buffer. A larger
+$\beta$
+gives earlier gradients more influence. With
+$\beta=0$
+, the buffer is just
+$g_t$
+and we recover plain SGD.</p><p>This is the moving-average convention for momentum. You may also see a buffer
+$b_t=\beta b_{t-1}+g_t$
+. Starting both at zero gives
+$u_t=(1-\beta)b_t$
+. Their step sizes match if the learning rate on
+$b_t$
+is scaled by
+$1-\beta$
+.</p><p>Even a zero gradient can leave a nonzero step if the buffer still has history. That inertia can carry the weight past a minimum. Could we check the slope where the stored momentum is about to take us?</p><h2 id=3-nesterov-checks-the-slope-at-the-look-ahead-point>3. Nesterov checks the slope at the look-ahead point<a hidden class=anchor aria-hidden=true href=#3-nesterov-checks-the-slope-at-the-look-ahead-point>#</a></h2><p>For constant
+$\eta$
+, write the previous weight displacement as
+$d_{t-1}=w_{t-1}-w_{t-2}$
+. In the convention above,
+$d_{t-1}=-\eta u_{t-1}$
+. Both momentum rules carry forward the displacement
+$\beta d_{t-1}$
+. Ordinary momentum evaluates the gradient at the current weight. <strong>Nesterov momentum</strong> evaluates it after projecting the weight by that retained displacement.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>Ordinary momentum          Nesterov momentum
+</span></span><span style=display:flex><span>slope here                 slope here
+</span></span><span style=display:flex><span>    ↓                               ↓
+</span></span><span style=display:flex><span>current weight ───────→ look-ahead weight
+</span></span><span style=display:flex><span>                retained displacement
+</span></span></code></pre></div><p>Let
+$L_t$
+be the mean batch loss at step
+$t$
+. In this look-ahead form, compute</p>$$w_{\mathrm{look}}=w_{t-1}+\beta d_{t-1},\qquad
+w_t=w_{\mathrm{look}}-\eta(1-\beta)L_t'(w_{\mathrm{look}}).$$<p>Return to
+$L(w)=\tfrac12w^2$
+. Suppose the current weight is
+$1$
+, the previous displacement was
+$-2$
+, and
+$\beta=0.75$
+,
+$\eta=1$
+. The retained displacement alone lands at
+$-0.5$
+. Ordinary momentum sees slope
+$+1$
+at the current point and adds
+$-0.25$
+, ending at
+$-0.75$
+. Nesterov sees slope
+$-0.5$
+at the look-ahead point and adds
+$+0.125$
+, ending at
+$-0.375$
+. It still crosses zero in this example, but the correction pulls back once the look-ahead point crosses the minimum.</p><h2 id=4-rmsprop-remembers-the-size-of-recent-gradients>4. RMSprop remembers the size of recent gradients<a hidden class=anchor aria-hidden=true href=#4-rmsprop-remembers-the-size-of-recent-gradients>#</a></h2><p>Momentum changes how we use gradient <strong>signs</strong> across time. A separate problem appears when different weights live on very different scales. Take
+$L(x,y)=\tfrac12(x^2+100y^2)$
+. At
+$(1,1)$
+the gradient is
+$(1,100)$
+. Plain gradient descent with
+$\eta=0.015$
+moves to
+$(0.985,-0.5)$
+and then to
+$(0.970225,0.25)$
+. The
+$y$
+coordinate keeps crossing zero while
+$x$
+makes small progress.</p><p><strong>RMSprop</strong> gives each coordinate its own scale estimate. For one coordinate, keep a running average
+$s_t$
+of squared gradients, starting at
+$s_0=0$
+. Let
+$\rho\in[0,1)$
+be its retention factor and
+$\epsilon>0$
+a small constant to keep the denominator nonzero.</p>$$s_t=\rho s_{t-1}+(1-\rho)g_t^2,\qquad
+w_t=w_{t-1}-\eta\frac{g_t}{\sqrt{s_t}+\epsilon}.$$<p>The square keeps large positive and negative gradients from canceling in the scale estimate. The square root brings that estimate back to gradient units. A coordinate with a large recent gradient scale gets a smaller multiplier
+$\eta/(\sqrt{s_t}+\epsilon)$
+. On the first step of the two-coordinate example, with
+$\rho=0.5$
+, the denominators differ by a factor of
+$100$
+if we ignore
+$\epsilon$
+. Both coordinates then move by about
+$0.0212$
+with the same
+$\eta=0.015$
+.</p><p>For our
+$+4,-1$
+pair,
+$\rho=0.5$
+gives
+$s_1=8$
+and
+$s_2=4.5$
+. The second step uses
+$-1/\sqrt{4.5}$
+as its scaled gradient when
+$\epsilon$
+is negligible. The weight increases, as in plain SGD, because the numerator is still the current gradient. RMSprop without momentum remembers magnitude and takes direction from the current batch.</p><h2 id=5-adagrad-accumulates-the-squared-gradients>5. AdaGrad accumulates the squared gradients<a hidden class=anchor aria-hidden=true href=#5-adagrad-accumulates-the-squared-gradients>#</a></h2><p>Keep the same basic update, but replace the decaying average in the denominator with a cumulative sum
+$a_t$
+starting at
+$a_0=0$
+.</p>$$a_t=a_{t-1}+g_t^2,\qquad
+w_t=w_{t-1}-\eta\frac{g_t}{\sqrt{a_t}+\epsilon}.$$<p>With
+$+4,-1$
+, the totals are
+$16$
+and
+$17$
+. The initial large gradient remains in the denominator with its full contribution. If the next few gradients are zero, the AdaGrad total stays at
+$17$
+, while the RMSprop estimate halves each step when
+$\rho=0.5$
+. AdaGrad&rsquo;s effective multiplier can only stay constant or decrease for a fixed
+$\eta$
+. That can leave comparatively larger multipliers for coordinates that have received few nonzero gradients. It can also leave a frequently updated coordinate with a very small multiplier late in training.</p><h2 id=6-adam-combines-signed-history-and-scale-history>6. Adam combines signed history and scale history<a hidden class=anchor aria-hidden=true href=#6-adam-combines-signed-history-and-scale-history>#</a></h2><p>Could we use the signed history to decide which way to move and the squared history to decide how strongly to move? Adam keeps both, with separate retention factors
+$\beta_1,\beta_2\in[0,1)$
+and zero initialization
+$m_0=v_0=0$
+.</p>$$m_t=\beta_1m_{t-1}+(1-\beta_1)g_t,\qquad
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2.$$<p>$m_t$
+tracks the first moment, an average of signed gradients.
+$v_t$
+tracks the second raw moment, an average of squared gradients. Adam corrects each average for its initial zero before using it.</p><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-text data-lang=text><span style=display:flex><span>                   signed gradient → average → correct → numerator
+</span></span><span style=display:flex><span>                 ↗                                             │
+</span></span><span style=display:flex><span>batch gradient                                                 ÷ → scale by −η → weight change
+</span></span><span style=display:flex><span>                 ↘                                             │
+</span></span><span style=display:flex><span>                  squared gradient → average → correct → √ then + ε
+</span></span></code></pre></div><p>Take the same
+$+4,-1$
+pair and set both retention factors to
+$0.5$
+. After two steps, the signed average expands to</p>$$m_2=0.25m_0+0.25g_1+0.50g_2.$$<p>The two gradients we actually saw have weights
+$0.25$
+and
+$0.50$
+. Those weights add up to
+$0.75$
+because the remaining
+$0.25$
+still belongs to the initial
+$m_0$
+. Dividing the whole sum by
+$0.75$
+divides <strong>each coefficient</strong> by
+$0.75$
+. Each coefficient still multiplies its own gradient.</p>$$\frac{0.25(4)+0.50(-1)}{0.75}
+=\frac13(4)+\frac23(-1)=\frac23.$$<p>The latest gradient still gets twice the weight of the earlier one. Their shares now add up to one. The squared average is
+$v_2=0.25(16)+0.50(1)=4.5$
+, so its corrected value is
+$4.5/0.75=6$
+.</p><p>After
+$t$
+steps, the weight still on each initial zero is its retention factor raised to
+$t$
+. That leaves
+$1-\beta_1^t$
+and
+$1-\beta_2^t$
+for the observed gradients and squares, respectively. Adam&rsquo;s complete step is</p>$$\hat m_t=\frac{m_t}{1-\beta_1^t},\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^t},\qquad
+w_t=w_{t-1}-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}.$$<p>At step two,
+$\hat m_2=2/3$
+and
+$\hat v_2=6$
+. With
+$\eta=0.1$
+and negligible
+$\epsilon$
+, the change is about
+$-0.0272$
+. The latest gradient is negative and the weight still decreases. The signed history determines the direction, and the squared history scales the step. For a whole weight matrix, these histories have the same shape as the matrix and the arithmetic works entry by entry.</p><h2 id=7-what-a-benchmark-can-tell-us>7. What a benchmark can tell us<a hidden class=anchor aria-hidden=true href=#7-what-a-benchmark-can-tell-us>#</a></h2><p>The video ends by comparing optimizers on training tasks. The calculations here expose individual steps. They cannot rank optimizers across models or datasets. Even for one task, decide what a comparison is measuring. Steps to a target training loss, wall-clock time to that target, and final validation loss answer different questions.</p><p>We can now ask what happens if we also want to shrink weights during training. Adding a penalty to the loss sends its gradient through Adam&rsquo;s two histories. Applying decay directly to the weight gives it a separate step. The next note follows two complete updates to see how those choices differ. <a href=/blog/posts/ml/2026-11-24-9-adamw/>AdamW: What Happens to One Weight After Backprop?</a></p><h3 id=try-it-on-paper>Try it on paper<a hidden class=anchor aria-hidden=true href=#try-it-on-paper>#</a></h3><ol><li>In the
+$+4,-1$
+example with
+$\beta=0.5$
+, how negative would
+$g_2$
+have to be for momentum to increase the weight on step two?</li><li>If both observed gradients were
+$+4$
+, what would the corrected
+$\hat m_2$
+be? What would the raw
+$m_2$
+be?</li><li>After a sudden large gradient followed by small gradients, which scale estimate recovers, RMSprop&rsquo;s or AdaGrad&rsquo;s? Use their recurrences to explain why.</li></ol><h3 id=reading>Reading<a hidden class=anchor aria-hidden=true href=#reading>#</a></h3><ul><li>The video that sets the order for this note. The linked timestamp lands in the Adam section. <a href="https://www.youtube.com/watch?v=MD2fYip6QsQ&amp;t=1057s">Sourish Kundu, <em>Who&rsquo;s Adam and What&rsquo;s He Optimizing?</em></a></li><li>A reference for gradient descent variants, momentum, and adaptive methods. <a href=https://arxiv.org/abs/1609.04747>Sebastian Ruder, <em>An Overview of Gradient Descent Optimization Algorithms</em></a></li><li>The original Adam algorithm and its initialization correction. <a href=https://arxiv.org/abs/1412.6980>Kingma and Ba, <em>Adam: A Method for Stochastic Optimization</em></a></li></ul></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/ml/>Ml</a></li><li><a href=https://sankethbk.github.io/blog/tags/training/>Training</a></li><li><a href=https://sankethbk.github.io/blog/tags/optimization/>Optimization</a></li><li><a href=https://sankethbk.github.io/blog/tags/gradients/>Gradients</a></li><li><a href=https://sankethbk.github.io/blog/tags/sgd/>Sgd</a></li><li><a href=https://sankethbk.github.io/blog/tags/adam/>Adam</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
+<span>Powered by
+<a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
+<a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z"/></svg>
+</a><script>let menu=document.getElementById("menu");menu&&(menu.scrollLeft=localStorage.getItem("menu-scroll-position"),menu.onscroll=function(){localStorage.setItem("menu-scroll-position",menu.scrollLeft)}),document.querySelectorAll('a[href^="#"]').forEach(e=>{e.addEventListener("click",function(e){e.preventDefault();var t=this.getAttribute("href").substr(1);window.matchMedia("(prefers-reduced-motion: reduce)").matches?document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView():document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView({behavior:"smooth"}),t==="top"?history.replaceState(null,null," "):history.pushState(null,null,`#${t}`)})})</script><script>var mybutton=document.getElementById("top-link");window.onscroll=function(){document.body.scrollTop>800||document.documentElement.scrollTop>800?(mybutton.style.visibility="visible",mybutton.style.opacity="1"):(mybutton.style.visibility="hidden",mybutton.style.opacity="0")}</script></body></html>
