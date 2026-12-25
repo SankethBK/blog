@@ -19,7 +19,9 @@ jobs:
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v2
         with:
-          hugo-version: 'latest'
+          # Match the Hugo version verified with the current PaperMod theme.
+          hugo-version: '0.156.0'
+          extended: true
 
       - name: Cleanup Old Public Folder
         run: rm -rf public
