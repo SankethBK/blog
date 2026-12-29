@@ -1,0 +1,338 @@
+<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>Gradient Optimizers | Sanketh's Blog</title><meta name=keywords content="ml,training,optimization,gradients,sgd,adam"><meta name=description content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><meta name=author content><link rel=canonical href=https://sankethbk.github.io/blog/posts/ml/2026-11-24-gradient-optimizers/><link crossorigin=anonymous href=/blog/assets/css/stylesheet.60e5afb78d5088331eef9b2ba4d31b298cf1c1272e4f3e2cb6ee13bab1f2ecda.css integrity="sha256-YOWvt41QiDMe75srpNMbKYzxwScuTz4stu4TurHy7No=" rel="preload stylesheet" as=style><link rel=icon href=https://sankethbk.github.io/blog/favicon.ico><link rel=icon type=image/png sizes=16x16 href=https://sankethbk.github.io/blog/favicon-16x16.png><link rel=icon type=image/png sizes=32x32 href=https://sankethbk.github.io/blog/favicon-32x32.png><link rel=apple-touch-icon href=https://sankethbk.github.io/blog/apple-touch-icon.png><link rel=mask-icon href=https://sankethbk.github.io/blog/safari-pinned-tab.svg><meta name=theme-color content="#2e2e33"><meta name=msapplication-TileColor content="#2e2e33"><link rel=alternate hreflang=en href=https://sankethbk.github.io/blog/posts/ml/2026-11-24-gradient-optimizers/><noscript><style>#theme-toggle,.top-link{display:none}</style></noscript><script>(()=>{const i=new Map([["system","System"],["light","Light"],["ice","Ice"],["dark","Dark"],["midnight","Midnight"],["forest","Forest"],["ember","Ember"]]),s="pref-theme",a=window.matchMedia("(prefers-color-scheme: dark)"),o=document.documentElement;let t="system",e;function r(){try{const e=localStorage.getItem(s);t=i.has(e)?e:"system"}catch{}}function n(){const n=t==="system"?a.matches?"dark":"light":t,s=n!=="light"&&n!=="ice";o.classList.toggle("dark",s),document.body?.classList.toggle("dark",s),n==="light"||n==="dark"?delete o.dataset.readingTheme:o.dataset.readingTheme=n,e&&(e.value=t)}r(),n(),document.addEventListener("DOMContentLoaded",()=>{const o=document.querySelector(".header .logo-switches");if(!o)return;e=document.createElement("select"),e.className="reading-theme-picker",e.setAttribute("aria-label","Reading theme");for(const[t,n]of i)e.add(new Option(n,t));e.addEventListener("change",()=>{t=e.value,n();try{localStorage.setItem(s,t)}catch{}}),o.prepend(e),n()}),a.addEventListener("change",n),window.addEventListener("storage",e=>{if(e.key!==s&&e.key!==null)return;r(),n()})})()</script><meta property="og:url" content="https://sankethbk.github.io/blog/posts/ml/2026-11-24-gradient-optimizers/"><meta property="og:site_name" content="Sanketh's Blog"><meta property="og:title" content="Gradient Optimizers"><meta property="og:description" content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><meta property="og:locale" content="en-us"><meta property="og:type" content="article"><meta property="article:section" content="posts"><meta property="article:published_time" content="2026-11-24T00:01:30+05:30"><meta property="article:modified_time" content="2026-11-24T00:01:30+05:30"><meta property="article:tag" content="Ml"><meta property="article:tag" content="Training"><meta property="article:tag" content="Optimization"><meta property="article:tag" content="Gradients"><meta property="article:tag" content="Sgd"><meta property="article:tag" content="Adam"><meta name=twitter:card content="summary"><meta name=twitter:title content="Gradient Optimizers"><meta name=twitter:description content="Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses."><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Posts","item":"https://sankethbk.github.io/blog/posts/"},{"@type":"ListItem","position":2,"name":"ML \u0026 LLM notes","item":"https://sankethbk.github.io/blog/posts/ml/"},{"@type":"ListItem","position":3,"name":"Gradient Optimizers","item":"https://sankethbk.github.io/blog/posts/ml/2026-11-24-gradient-optimizers/"}]}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","headline":"Gradient Optimizers","name":"Gradient Optimizers","description":"Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses.","keywords":["ml","training","optimization","gradients","sgd","adam"],"articleBody":"Gradient Optimizers Optimizers are the algorithms that determine how the weights of the model are tuned during backpropagation. It doesn’t matter whether we’re talking about enural network or a much simpler linear regression model. We’ve already been using optimizers - Stochastic Gradient Descent. But the one which revolutioned ML is Adam (Adaptive Moment Estimation) in 2015. The original paper has been cited 176k times. Also in 2018, a new paper was published that corrected a small issue with the proof from the original paper called AMS Grad. Needless to say the Adam optimizer is incredibly powerful and it or some variation of it is the optimzier choice when training modern LLM’s.\nThe Loss Function A quick refresher on loss function. Loss function is a function indicating the difference in predicted out and labelled output generally of the form $L = \\hat{y} - y$ . The predicted output $y$ will be dependent on some tunable parameters called weights: say $w_1$ , $w_2$ . Loss function is the graph of how loss varies across different values of these parameters and our goal is to find a point (values of weights) such that the value of $L$ is minimized.\nNeural networks have billions of parameters and visualizing loss function in such high dimensions is simply impossible - but same logic holds. We calculate the gradient of loss function w.r.t to each of parameters. Each parameter is own dimesion and gradient w.r.t that parameter gives the direction of ascent in that dimenion, we get a full vector by combining gradients from all dimentions. The gradient at any point is the vector which points to the direction of steepest ascent, to go downhill we multiply this vector by $-1$ .\nStochastic Gradient Descent There are different flavours of gradient descent, the difference lies entirely in how much data is used to compute one gradient step:\nWe can distinguish three update rules by how many examples contribute to each gradient:\nAlgorithm Data used per step Behavior and trade-offs Batch gradient descent (GD) Every example in the dataset Computes the exact gradient of the full dataset loss. The direction is stable, but each update can be slow and memory-intensive. Stochastic gradient descent (pure SGD) One randomly selected example Updates are cheap and frequent, but each example gives a noisy estimate of the full gradient. Mini-batch SGD (what people usually mean by “SGD”) A small batch of examples Averages several example gradients, reducing noise while keeping updates cheaper than full-batch GD. These terms are used interchagebly sometimes: mini batch is most practical.\nLook at the below image and guess which of the above GD is this\nWe can see it is headed straight to minima and there is no hovering which is storng evidence that its full GD, if it was mini batch we expect it to hover around minima at least a little, because what’s best for a batch may not be best for whole dataset.\n1. Why the image matches Full-Batch GD\nIn full-batch GD, the step size is proportional to the slope (the gradient) multiplied by your learning rate (η ∇ L):\nHigh up on the walls: The slope is steep, so the gradient is large and the dots are spaced far apart. Near the bottom: The bowl flattens out, so the gradient approaches zero. Even with a constant learning rate, the steps naturally shrink and slow to a crawl right at the minimum without bouncing around. 2. Why slowing down is both a Pro and a Con\nThe Pro (Stability \u0026 Convergence): Because the gradient vanishes at the true minimum, full-batch GD settles cleanly onto the exact bottom without oscillating around it (assuming the learning rate isn’t so huge that it overshoots the valley). The Con (Getting Stuck \u0026 Slow Crawl): On real, non-convex neural network loss surfaces, flattening out doesn’t just happen at the global minimum—it also happens at saddle points (flat regions that drop off in other directions) and sharp local minima. Full-batch GD slows down and gets trapped there because it has zero noise to kick it out. 3. How SGD and Mini-Batch behave differently\nYou are completely right that pure SGD and mini-batch SGD hover around the minimum rather than stopping dead on the blue star:\nEach individual datapoint or mini-batch has its own slightly different “mini loss surface” with a slightly shifted minimum. Even when the model reaches the true overall minimum (where the average gradient across all data is zero), the gradient for any single batch is usually non-zero. As a result, mini-batch SGD dances or orbits in a small cloud around the minimum unless you manually decay the learning rate over time. The main limitation we want to solve next is to avoid taking so many steps to reach the minima, as each step has to do an expensive round of computation - with so many small steps as we near to minima, it becomes very slow.\nSGD with Momentum Momentum addresses the problem of slowing down near flat surfaces. Think of it as momentum from physics, a ball rolling down a steep surface doesn’t slow down immediately when the surface flattens, instead it keeps up the speed and uses up all the momentum first and then gradually slows down.\nThe main intuition is if we are taking multiple steps in same direction, we should be confident about takign larger steps hoping it leads us to the minima faster. It actives this by comapring the direction of current gradient with the ones in the past to determine the shape of the path GD is taking, the straighter the path is, the larger steps we should take.\nWe can see momentum takes lesser number of steps and the step size doesn’t abruptly decrease on flatter surface. We can also see it spiralled towards minima slightly, just like how a ball would reach the bottom.\nFor vanilla GD\n$$ W_{t+1} = W_t - \\alpha \\nabla W_t $$ SGD With Momentum\n$$ \\begin{aligned} V_{t+1} \u0026= \\beta V_t + (1 - \\beta)\\nabla W_t \\\\ W_{t+1} \u0026= W_t - \\alpha V_{t+1} \\end{aligned} $$ Momentum is implemented by adding a portion of previous gradients to the current one before updating the parameters. We introduce a new term $V$ which can be thought as velocity and a $\\beta$ hyperparameter which controls how influential past velocities will be in the current update, its common for $\\beta$ to be $0.9$ . A $\\beta$ of 0 would result in vanilla SGD. We can see new delta has only contribution of 10% and older trend contributes 90% to the total value. $\\beta$ can also be thought of as friction which eventually slows down the ball (assuming no new contribution from delta). It also means that it will take time to ramp up to full speed as current delta contributes only 10%.\nCancelling out zig-zag noise\nBeyond flat surfaces, Momentum also solves the noisy SGD problem. If a ball rolls down a narrow canyon while bouncing side-to-side (noisy batch gradients), the left and right bounces cancel each other out, while the consistent downhill push compounds into faster forward speed.\nThe main idea here is the previous direction of velocity is remembered and current direction change contributes only a small amount, which eventually ends up cancelling the zig zag motion altogether.\nExponential Weighted Average\nThe equation for SGD is basically an exponentially weighted average of the gradients with more recent ones given a larger weight, as they are multiplied by $\\beta$ less times.\nBut looking at the formula, we only give 10% weight to current delta right? It seems so, but let’s take a careful look:\nStep-by-step expansion Start with the momentum equation, with $V_0 = 0$ , $\\beta = 0.9$ , and $1 - \\beta = 0.1$ . The recurrence is applied pointwise to every parameter:\n$$ V_t = \\beta V_{t-1} + (1-\\beta)g_t $$ where $g_t = \\nabla W_t$ is the gradient at step $t$ . Unrolling the first few steps gives:\nStep 1\n$$ V_1 = (1-\\beta)g_1 = \\mathbf{0.10}\\,g_1 $$ Step 2\nSubstitute $V_1$ into $V_2$ :\n$$ \\begin{aligned} V_2 \u0026= \\beta V_1 + (1-\\beta)g_2 \\\\ \u0026= \\beta(1-\\beta)g_1 + (1-\\beta)g_2 \\\\ \u0026= \\mathbf{0.09}\\,g_1 + \\mathbf{0.10}\\,g_2 \\end{aligned} $$ Step 3\nSubstitute $V_2$ into $V_3$ :\n$$ \\begin{aligned} V_3 \u0026= \\beta V_2 + (1-\\beta)g_3 \\\\ \u0026= \\beta^2(1-\\beta)g_1 + \\beta(1-\\beta)g_2 + (1-\\beta)g_3 \\\\ \u0026= \\left(\\mathbf{0.081}\\right)g_1 + \\left(\\mathbf{0.09}\\right)g_2 + \\left(\\mathbf{0.10}\\right)g_3 \\end{aligned} $$ Why the intuition is slightly misleading The single update\n$$ V_t = 0.9V_{t-1} + 0.1g_t $$ looks as though 90% of the update comes from the previous value and only 10% comes from the current gradient. However, 90% is applied to the entire accumulated history, not to one individual past gradient.\nOnce the velocity is expanded, the newest gradient $g_t$ has weight $0.10$ . The previous gradient $g_{t-1}$ has weight $0.09$ . The gradient two steps earlier, $g_{t-2}$ , has weight $0.081$ . A gradient $k$ steps earlier has weight $0.1(0.9)^k$ . Thus, a gradient ten steps ago has weight $$ 0.1(0.9^{10}) \\approx 0.035. $$ Recursive Form The recurrence also has a closed-form expansion. Assuming $V_0 = 0$ , and applying the operations pointwise to each parameter:\n$$ V_t = (1-\\beta)\\sum_{i=1}^{t}\\beta^{t-i}g_i $$ Breaking down each piece\nGradient age, $t-i$ : This counts how many steps have passed since gradient $g_i$ was computed. For the current gradient, $i=t$ , so $\\beta^{t-i}=\\beta^0=1$ . For the previous gradient, $i=t-1$ , so its factor is $\\beta^1$ . Exponential decay, $\\beta^{t-i}$ : Each step adds another factor of $\\beta$ to an older gradient, shrinking its weight exponentially. Scale, $1-\\beta$ : The weights sum to $1-\\beta^t$ after $t$ steps. As $t$ grows, this approaches $1$ for $0 \\leq \\beta \u003c 1$ , since $\\sum_{k=0}^{\\infty}\\beta^k = \\frac{1}{1-\\beta}$ . So the weighted sum approaches a normalized average. The formula is easy to reason, look at the one above it, every term has a $(1 - \\beta)$ , rest is just seeing that power of $\\beta$ and $g$ are always same.\nEffect of learningrate on Momentum For momentum since both hyperparameter $\\beta$ and learning rate $\\alpha$ affect the likelihood of convergence, its more typical to jsut tune the learningrate and keep $\\beta$ constant 0.9.\nSGD with optimal learning rate will always outperform SGD with momentum with a learning rate that is magnitude smaller. But that is not a fair comparision.\nHowever, since momentum introduced a higher possibility of overshooting a minima which might slow down convergence or possibly even prevent it, we want a way to rein it.\n(rein means steer: like steering horse)\nIf the learning rate is little but too high, the loss has to circle back wasting extra steps.\nIf the learning rate is way too high, then the loss will just explode and never converge.\nNesterov Accelerated Gradient (NAG) Standard momentum looks at the slope where it is standing right now, adds its big accumulated velocity, and jumps blindly. By the time it realizes the ground is sloping upward on the other side of the valley, it has already overshot.\nNAG’s fix (“Look before you leap”): Since we already know where our current velocity $V_{t}$ is about to carry us, why measure the gradient at our current spot? NAG first takes a “peek” forward along its velocity vector, measures the gradient at that future spot, and uses that future slope to hit the brakes before flying past the minimum.\nPicture a skateboarder rolling down into a smooth U-shaped bowl (like a skatepark half-pipe).\n1. Why the Skateboarder Overshoots\nImagine the bottom of the bowl is our minimum (where we want to stop).\nAs you roll down the left side, you build up a lot of speed (momentum). When you hit the flat bottom of the bowl, the slope is zero—there’s nothing pushing you anymore. Do you stop at the bottom? No! Your speed carries you right past the bottom and partway up the right wall. Once you go up the right wall, gravity pulls you backward, so you roll back down, overshoot to the left, and keep swinging back and forth (spiraling) until friction slowly brings you to rest. If you pushed off way too hard at the start (a learning rate $\\alpha $ that’s too big), you fly right over the top edge of the bowl and never come back.\n2. How Nesterov (NAG) Fixes This\nIn regular Momentum, you make decisions like this:\nLook straight down at the ground under your feet right now. Add your current rolling speed and jump forward blindly. Because you only looked under your feet before jumping, you didn’t notice you were about to slam into the upward wall on the other side! In Nesterov (NAG), you do one tiny, smart thing differently:\nPeek ahead to the spot where your current speed is about to take you. Check the slope at that future spot first. If that future spot is already sloping uphill, you see it coming and tap the brakes before you overshoot. That’s literally all NAG is: “look where you’re going to land before you jump.”\nHow the Formula Changes 1. Regular Momentum (Measures Where You Are) $$ \\begin{aligned}V_{t+1}\u0026=\\beta V_{t}+(1-\\beta )\\,\\nabla L(\\mathbf{W}_{\\mathbf{t}})\\\\ W_{t+1}\u0026=W_{t}-\\alpha V_{t+1}\\end{aligned} $$ You check the slope right at your current spot: $W_{t}$ . Nesterov Momentum / NAG (Measures Where You’re About to Land) $$ \\begin{aligned} V_{t+1} \u0026= \\beta V_t + (1-\\beta)\\nabla L\\left(W_t - \\alpha\\beta V_t\\right) \\\\ W_{t+1} \u0026= W_t - \\alpha V_{t+1} \\end{aligned} $$ The look-ahead changes the point where we evaluate the gradient: it is inside $\\nabla L(\\cdot)$ . Instead of evaluating the gradient at $W_t$ , we evaluate it at $W_t - \\alpha\\beta V_t$ , a look-ahead point in the direction of the current momentum. How to Read That One Change Slowly\nCurrent position: $W_t$ is where you are standing right now. Coasting step: $-\\alpha\\beta V_t$ is the step your existing velocity would carry you. Look-ahead point: $W_t - \\alpha\\beta V_t$ is where you would land if you coasted. Gradient at the look-ahead point: $\\nabla L(W_t - \\alpha\\beta V_t)$ checks the slope there, so the update can account for where the momentum is taking you. so the intuition is correction starts earlier, een though overshooting is still possible because its not abrupt crrection\nEarlier correction: By looking at $W_t - \\alpha\\beta V_t$ , NAG evaluates the slope ahead of the current position. If that slope points uphill, the update can begin correcting before the parameters reach the bottom of the valley. Correction remains gradual: The look-ahead gradient enters $V_{t+1}$ with coefficient $1-\\beta$ (for example, $0.1$ when $\\beta=0.9$ ). It changes the velocity incrementally, so overshooting can still happen when the existing velocity is large. Here is why results vary depending on the problem domain • Where NAG shines: On smooth, predictable curves (like convex problems or well-behaved neural nets), peeking ahead gives cleaner, faster convergence with less spiraling. • Where NAG can struggle: On very noisy mini-batches or jagged loss landscapes, peeking one step ahead can land on a misleading, noisy bump—causing NAG to “brake” based on a false alarm. • Shared blind spot: Both Momentum and NAG still use one single learning rate (α) for every single weight in the network. Neither can slow down for steep, sensitive parameters while speeding up for flat, rare ones—which is the exact limitation that leads straight into AdaGrad and RMSprop next.\nMomentum can be a game changer but there are additional characteristics of loss function that might work against us.\nLook at this flat, parabolic surface. It is steep across one direction and nearly flat along the valley toward the center.\nHere, full-batch GD makes slow progress along the shallow direction, while momentum can oscillate across the steep direction.\nBoth optimizers take a long path toward the minimum. At the starting point, the gradient component along $W_1$ is much larger than the component along $W_2$ , so updates first move mostly along $W_1$ . Near the valley floor, progress toward the center depends on the much smaller $W_2$ component, making gradient steps slow.\nValleys like this can arise when features have very different scales or frequencies. For example, a feature may be zero for most examples but carry a strong signal when it is nonzero. A single shared learning rate can make progress on one direction too slow while updates in another direction remain large.\nIt would be nice if we could take slightly larger steps in $W_2$ direction and smaller steps in $W_1$ direction to avoid getting stuck in that flat region.\nAdaGrad To solve the narrow-valley problem, AdaGrad introduces a simple but powerful shift: instead of using one global learning rate $\\alpha$ for the entire model, every parameter gets its own adaptive learning rate based on its gradient history.\nThe intuition: If a parameter consistently receives large gradients, it is likely sitting on a steep slope and needs smaller, more cautious steps to avoid bouncing. If a parameter rarely updates or sits in a flat region with tiny gradients, it needs larger steps to make meaningful progress. How it tracks history: AdaGrad keeps a running sum of all past squared gradients for each weight individually, then scales down that weight’s learning rate by the square root of its accumulated history. Where it shines: It works especially well on sparse data (like text or recommendation systems), where rare features get large, decisive updates whenever they appear while common features get gently damped. Formula for AdaGrad To give each parameter its own custom learning rate, AdaGrad keeps a running tally $S_t$ of all past squared gradients for each weight individually. The operations below apply elementwise to each parameter:\n$$ \\begin{aligned} S_t \u0026= S_{t-1} + \\left(\\nabla L(W_t)\\right)^2 \\\\ W_{t+1} \u0026= W_t - \\frac{\\alpha}{\\sqrt{S_t + \\epsilon}}\\nabla L(W_t) \\end{aligned} $$ Why square the gradient? Because slopes can be positive or negative, and we only care about how steep the parameter has been, not which direction it pointed. How it fulfills your $W_1$ vs. $W_2$ wish: Along steep $W_1$ , gradients are huge, so $S_t$ grows massive. Dividing $\\alpha$ by $\\sqrt{S_t}$ shrinks the step size (no more bouncing!). Along flat $W_2$ , gradients are tiny, so $S_t$ stays tiny. Dividing $\\alpha$ by $\\sqrt{S_t}$ keeps the step size larger (faster progress!). Why $\\epsilon$ (epsilon, like $10^{-8}$ )? Just a tiny safety cushion so you never divide by zero on step 1. The fatal flaw: Because $\\left(\\nabla L(W_t)\\right)^2$ is always positive, $S_t$ only ever grows bigger. Eventually $\\sqrt{S_t}$ gets so huge that the effective learning rate $\\frac{\\alpha}{\\sqrt{S_t}}$ shrinks to zero, freezing training early. The Catch: Why AdaGrad Runs Out of Steam Because squared gradients are always positive, the running sum $S_t$ only ever grows larger with every training step. Over long training runs—especially in deep neural networks—that denominator becomes so huge that the effective learning rate shrinks to nearly zero, causing the model to stop learning altogether before reaching the minimum.\nRMSprop (Root Mean Square Propagation) To stop AdaGrad from choking off its own learning rate, Geoffrey Hinton introduced RMSprop (famously in an unpublished Coursera lecture) with a remarkably simple fix: give the optimizer a short-term memory instead of an infinite one.\nThe intuition: A parameter that encountered steep cliffs early in training shouldn’t be permanently punished with a microscopic learning rate later on when it reaches a flatter region. Instead of remembering every squared gradient since step 1, the optimizer should only care about recent slope steepness. How it works: RMSprop replaces AdaGrad’s ever-growing cumulative sum with the exact same Exponentially Weighted Moving Average (EWMA) we used in Momentum—applied to squared gradients instead of raw gradients. Why it solves the valley problem: Steep directions ( $W_1$ ) still get damped quickly so they stop bouncing, while flat directions ( $W_2$ ) maintain healthy step sizes—except now, once the optimizer exits a steep region, the denominator smoothly decays and lets learning continue at full speed. For gradient $g_t=\\nabla L(W_t)$ , RMSprop updates the running average of squared gradients, then uses it to scale the parameter update:\n$$ \\begin{aligned} v_t \u0026= \\rho v_{t-1} + (1-\\rho)g_t^2 \\\\ W_{t+1} \u0026= W_t - \\frac{\\alpha}{\\sqrt{v_t+\\epsilon}}g_t \\end{aligned} $$ Here, $0\\leq\\rho\u003c1$ controls how quickly older squared gradients are forgotten. The operations on $v_t$ and $g_t$ are elementwise, so each parameter gets its own recent-gradient scale.\nAdam (Adaptive Moment Estimation) By now, we have two powerful ideas that solve completely different problems:\nMomentum tracks the moving average of gradients (the first moment) to smooth out noisy updates and build speed along consistent downhill directions. RMSprop tracks the moving average of squared gradients (the second moment) to give every parameter its own adaptive step size—shrinking updates in steep directions and boosting them in flat ones. Adam (introduced by Kingma \u0026 Ba in 2015) simply combines both mechanisms into a single optimizer, keeping two separate running averages for every weight in the network.\nStep 1: Track Both Moments At each training step $t$ , we compute the current gradient $g_t = \\nabla L(W_t)$ and update two exponentially weighted moving averages (both initialized to 0):\n$$ \\begin{aligned} m_t \u0026= \\beta_1m_{t-1}+(1-\\beta_1)g_t \u0026\u0026 \\text{(Momentum: mean of gradients)} \\\\ v_t \u0026= \\beta_2v_{t-1}+(1-\\beta_2)g_t^2 \u0026\u0026 \\text{(RMSprop: uncentered variance of gradients)} \\end{aligned} $$ $m_t$ (First Moment): Acts like velocity—telling us which direction we should consistently move. Typically $\\beta_1=0.9$ . $v_t$ (Second Moment): Acts like RMSprop’s terrain tracker—telling us how steep or noisy that parameter has been recently. Typically $\\beta_2=0.999$ . Step 2: Bias Correction (Fixing the Cold Start) Because both $m_0$ and $v_0$ start at 0, they are heavily biased toward zero during the first few training steps—especially $v_t$ , where $\\beta_2=0.999$ gives the first gradient a weight of only $0.001$ ( $1-\\beta_2$ ). Without a fix, the early steps would be artificially tiny. Adam corrects this “cold start” bias by scaling both estimates up during early iterations:\n$$ \\begin{aligned} \\hat{m}_t \u0026= \\frac{m_t}{1-\\beta_1^t} \\\\ \\hat{v}_t \u0026= \\frac{v_t}{1-\\beta_2^t} \\end{aligned} $$ When $t$ is small (e.g., $t=1$ ): Dividing by $1-0.9^1=0.1$ boosts $\\hat{m}_1$ by $10\\times$ , undoing the pull toward zero. When $t$ grows large: Since $\\beta_1\u003c1$ and $\\beta_2\u003c1$ , both $\\beta_1^t$ and $\\beta_2^t$ shrink to 0, so the denominator becomes $1-0=1$ and bias correction smoothly turns itself off. Step 3: The Final Adam Update Rule Finally, Adam combines the bias-corrected direction ( $\\hat{m}_t$ ) with the bias-corrected adaptive scaling ( $\\hat{v}_t$ ) to update the weights:\n$$ W_{t+1}=W_t-\\frac{\\alpha}{\\sqrt{\\hat{v}_t}+\\epsilon}\\hat{m}_t $$ Numerator ( $\\hat{m}_t$ ): Moves smoothly along the momentum-averaged direction instead of reacting blindly to a single noisy batch. Denominator ( $\\sqrt{\\hat{v}_t}+\\epsilon$ ): Automatically shrinks steps for steep, volatile weights and preserves larger steps for flat, sparse weights (with $\\epsilon=10^{-8}$ preventing division by zero). Typical defaults: $\\alpha=0.001$ , $\\beta_1=0.9$ , $\\beta_2=0.999$ , $\\epsilon=10^{-8}$ . ","wordCount":"3746","inLanguage":"en","datePublished":"2026-11-24T00:01:30+05:30","dateModified":"2026-11-24T00:01:30+05:30","mainEntityOfPage":{"@type":"WebPage","@id":"https://sankethbk.github.io/blog/posts/ml/2026-11-24-gradient-optimizers/"},"publisher":{"@type":"Organization","name":"Sanketh's Blog","logo":{"@type":"ImageObject","url":"https://sankethbk.github.io/blog/favicon.ico"}}}</script></head><body id=top><header class=header><nav class=nav><div class=logo><a href=https://sankethbk.github.io/blog/ accesskey=h title="Sanketh's Blog (Alt + H)">Sanketh's Blog</a><div class=logo-switches></div></div><ul id=menu><li><a href=https://sankethbk.github.io/blog/search/ title=Search><span>Search</span></a></li></ul></nav></header><main class=main><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/contrib/auto-render.min.js onload='renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1}],throwOnError:!1})'></script><script type=module>
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+  document.querySelectorAll('pre > code.language-mermaid').forEach((codeEl) => {
+    const host = codeEl.closest('div.highlight') || codeEl.parentElement;
+    const pre = document.createElement('pre');
+    pre.className = 'mermaid';
+    pre.textContent = codeEl.textContent;
+    host.replaceWith(pre);
+  });
+  mermaid.run({ querySelector: '.mermaid' });
+</script><article class=post-single><header class=post-header><h1 class="post-title entry-hint-parent">Gradient Optimizers</h1><div class=post-description>Start with one SGD update, then build momentum, Nesterov, RMSprop, AdaGrad, and Adam from the information each rule uses.</div><div class=post-meta><span title='2026-11-24 00:01:30 +0530 +0530'>November 24, 2026</span>&nbsp;·&nbsp;18 min&nbsp;|&nbsp;<a href=https://github.com/SankethBK/blog/edit/main/content/posts/ml/2026-11-24-gradient-optimizers.markdown rel="noopener noreferrer edit" target=_blank>Suggest Changes</a></div></header><div class=toc><details><summary accesskey=c title="(Alt + C)"><span class=details>Table of Contents</span></summary><div class=inner><ul><li><a href=#gradient-optimizers aria-label="Gradient Optimizers">Gradient Optimizers</a><ul><li><a href=#the-loss-function aria-label="The Loss Function">The Loss Function</a></li><li><a href=#stochastic-gradient-descent aria-label="Stochastic Gradient Descent">Stochastic Gradient Descent</a></li><li><a href=#sgd-with-momentum aria-label="SGD with Momentum">SGD with Momentum</a><ul><li><a href=#step-by-step-expansion aria-label="Step-by-step expansion">Step-by-step expansion</a><ul><li><a href=#why-the-intuition-is-slightly-misleading aria-label="Why the intuition is slightly misleading">Why the intuition is slightly misleading</a></li></ul></li><li><a href=#recursive-form aria-label="Recursive Form">Recursive Form</a></li><li><a href=#effect-of-learningrate-on-momentum aria-label="Effect of learningrate on Momentum">Effect of learningrate on Momentum</a></li></ul></li><li><a href=#nesterov-accelerated-gradient-nag aria-label="Nesterov Accelerated Gradient (NAG)">Nesterov Accelerated Gradient (NAG)</a><ul><li><a href=#how-the-formula-changes aria-label="How the Formula Changes">How the Formula Changes</a><ul><li><a href=#1-regular-momentum-measures-where-you-are aria-label="1. Regular Momentum (Measures Where You Are)">1. Regular Momentum (Measures Where You Are)</a></li></ul></li></ul></li><li><a href=#adagrad aria-label=AdaGrad>AdaGrad</a><ul><li><a href=#formula-for-adagrad aria-label="Formula for AdaGrad">Formula for AdaGrad</a></li><li><a href=#the-catch-why-adagrad-runs-out-of-steam aria-label="The Catch: Why AdaGrad Runs Out of Steam">The Catch: Why AdaGrad Runs Out of Steam</a></li></ul></li><li><a href=#rmsprop-root-mean-square-propagation aria-label="RMSprop (Root Mean Square Propagation)">RMSprop (Root Mean Square Propagation)</a></li><li><a href=#adam-adaptive-moment-estimation aria-label="Adam (Adaptive Moment Estimation)">Adam (Adaptive Moment Estimation)</a><ul><li><a href=#step-1-track-both-moments aria-label="Step 1: Track Both Moments">Step 1: Track Both Moments</a></li><li><a href=#step-2-bias-correction-fixing-the-cold-start aria-label="Step 2: Bias Correction (Fixing the Cold Start)">Step 2: Bias Correction (Fixing the Cold Start)</a></li><li><a href=#step-3-the-final-adam-update-rule aria-label="Step 3: The Final Adam Update Rule">Step 3: The Final Adam Update Rule</a></li></ul></li></ul></li></ul></div></details></div><div class=post-content><h1 id=gradient-optimizers>Gradient Optimizers<a hidden class=anchor aria-hidden=true href=#gradient-optimizers>#</a></h1><p>Optimizers are the algorithms that determine how the weights of the model are tuned during backpropagation. It doesn&rsquo;t matter whether we&rsquo;re talking about enural network or a much simpler linear regression model. We&rsquo;ve already been using optimizers - <strong>Stochastic Gradient Descent</strong>. But the one which revolutioned ML is <strong>Adam</strong> (Adaptive Moment Estimation) in 2015. The original paper has been cited 176k times. Also in 2018, a new paper was published that corrected a small issue with the proof from the original paper called <strong>AMS Grad.</strong> Needless to say the Adam optimizer is incredibly powerful and it or some variation of it is the optimzier choice when training modern LLM&rsquo;s.</p><h2 id=the-loss-function>The Loss Function<a hidden class=anchor aria-hidden=true href=#the-loss-function>#</a></h2><p>A quick refresher on loss function. Loss function is a function indicating the difference in predicted out and labelled output generally of the form
+$L = \hat{y} - y$
+. The predicted output
+$y$
+will be dependent on some tunable parameters called weights: say
+$w_1$
+,
+$w_2$
+. Loss function is the graph of how loss varies across different values of these parameters and our goal is to find a point (values of weights) such that the value of
+$L$
+is minimized.</p><p><img alt="Loss surface with its minimum marked" loading=lazy src=/blog/images/gradient-loss-surface.png></p><p>Neural networks have billions of parameters and visualizing loss function in such high dimensions is simply impossible - but same logic holds. We calculate the gradient of loss function w.r.t to each of parameters. Each parameter is own dimesion and gradient w.r.t that parameter gives the direction of ascent in that dimenion, we get a full vector by combining gradients from all dimentions. The gradient at any point is the vector which points to the direction of steepest ascent, to go downhill we multiply this vector by
+$-1$
+.</p><h2 id=stochastic-gradient-descent>Stochastic Gradient Descent<a hidden class=anchor aria-hidden=true href=#stochastic-gradient-descent>#</a></h2><p>There are different flavours of gradient descent, the difference lies entirely in how much data is used to compute one gradient step:</p><p>We can distinguish three update rules by how many examples contribute to each gradient:</p><table><thead><tr><th>Algorithm</th><th>Data used per step</th><th>Behavior and trade-offs</th></tr></thead><tbody><tr><td>Batch gradient descent (GD)</td><td>Every example in the dataset</td><td>Computes the exact gradient of the full dataset loss. The direction is stable, but each update can be slow and memory-intensive.</td></tr><tr><td>Stochastic gradient descent (pure SGD)</td><td>One randomly selected example</td><td>Updates are cheap and frequent, but each example gives a noisy estimate of the full gradient.</td></tr><tr><td>Mini-batch SGD (what people usually mean by “SGD”)</td><td>A small batch of examples</td><td>Averages several example gradients, reducing noise while keeping updates cheaper than full-batch GD.</td></tr></tbody></table><p>These terms are used interchagebly sometimes: mini batch is most practical.</p><p>Look at the below image and guess which of the above GD is this</p><p><img alt="Full-batch gradient descent path toward the minimum" loading=lazy src=/blog/images/full-batch-gradient-descent.png></p><p>We can see it is headed straight to minima and there is no hovering which is storng evidence that its full GD, if it was mini batch we expect it to hover around minima at least a little, because what&rsquo;s best for a batch may not be best for whole dataset.</p><p><strong>1. Why the image matches Full-Batch GD</strong></p><p>In full-batch GD, the step size is proportional to the slope (the gradient) multiplied by your learning rate (η ∇ L):</p><ul><li><strong>High up on the walls:</strong> The slope is steep, so the gradient is large and the dots are spaced far apart.</li><li><strong>Near the bottom:</strong> The bowl flattens out, so the gradient approaches zero. Even with a constant learning rate, the steps naturally shrink and slow to a crawl right at the minimum without bouncing around.</li></ul><p><strong>2. Why slowing down is both a Pro and a Con</strong></p><ul><li><strong>The Pro (Stability & Convergence):</strong> Because the gradient vanishes at the true minimum, full-batch GD settles cleanly onto the exact bottom without oscillating around it (assuming the learning rate isn&rsquo;t so huge that it overshoots the valley).</li><li><strong>The Con (Getting Stuck & Slow Crawl):</strong> On real, non-convex neural network loss surfaces, flattening out doesn&rsquo;t just happen at the global minimum—it also happens at saddle points (flat regions that drop off in other directions) and sharp local minima. Full-batch GD slows down and gets trapped there because it has zero noise to kick it out.</li></ul><p><strong>3. How SGD and Mini-Batch behave differently</strong></p><p>You are completely right that pure SGD and mini-batch SGD hover around the minimum rather than stopping dead on the blue star:</p><ul><li>Each individual datapoint or mini-batch has its own slightly different &ldquo;mini loss surface&rdquo; with a slightly shifted minimum.</li><li>Even when the model reaches the true overall minimum (where the average gradient across all data is zero), the gradient for any single batch is usually non-zero.</li><li>As a result, mini-batch SGD dances or orbits in a small cloud around the minimum unless you manually decay the learning rate over time.</li></ul><p>The main limitation we want to solve next is to avoid taking so many steps to reach the minima, as each step has to do an expensive round of computation - with so many small steps as we near to minima, it becomes very slow.</p><h2 id=sgd-with-momentum>SGD with Momentum<a hidden class=anchor aria-hidden=true href=#sgd-with-momentum>#</a></h2><p>Momentum addresses the problem of slowing down near flat surfaces. Think of it as momentum from physics, a ball rolling down a steep surface doesn&rsquo;t slow down immediately when the surface flattens, instead it keeps up the speed and uses up all the momentum first and then gradually slows down.</p><p>The main intuition is if we are taking multiple steps in same direction, we should be confident about takign larger steps hoping it leads us to the minima faster. It actives this by comapring the direction of current gradient with the ones in the past to determine the shape of the path GD is taking, the straighter the path is, the larger steps we should take.</p><p><img alt="Gradient descent path with momentum" loading=lazy src=/blog/images/sgd-momentum-path.png></p><p>We can see momentum takes lesser number of steps and the step size doesn&rsquo;t abruptly decrease on flatter surface. We can also see it spiralled towards minima slightly, just like how a ball would reach the bottom.</p><p>For vanilla GD</p>$$
+W_{t+1} = W_t - \alpha \nabla W_t
+$$<p>SGD With Momentum</p>$$
+\begin{aligned}
+V_{t+1} &= \beta V_t + (1 - \beta)\nabla W_t \\
+W_{t+1} &= W_t - \alpha V_{t+1}
+\end{aligned}
+$$<p>Momentum is implemented by adding a portion of previous gradients to the current one before updating the parameters. We introduce a new term
+$V$
+which can be thought as velocity and a
+$\beta$
+hyperparameter which controls how influential past velocities will be in the current update, its common for
+$\beta$
+to be
+$0.9$
+. A
+$\beta$
+of 0 would result in vanilla SGD. We can see new delta has only contribution of 10% and older trend contributes 90% to the total value.
+$\beta$
+can also be thought of as friction which eventually slows down the ball (assuming no new contribution from delta). It also means that it will take time to ramp up to full speed as current delta contributes only 10%.</p><p><strong>Cancelling out zig-zag noise</strong></p><p>Beyond flat surfaces, Momentum also solves the noisy SGD problem. If a ball rolls down a narrow canyon while bouncing side-to-side (noisy batch gradients), the left and right bounces cancel each other out, while the consistent downhill push compounds into faster forward speed.</p><p><img alt="Momentum smoothing a zig-zag gradient path" loading=lazy src=/blog/images/momentum-zigzag-smoothing.png></p><p>The main idea here is the previous direction of velocity is remembered and current direction change contributes only a small amount, which eventually ends up cancelling the zig zag motion altogether.</p><p><strong>Exponential Weighted Average</strong></p><p>The equation for SGD is basically an exponentially weighted average of the gradients with more recent ones given a larger weight, as they are multiplied by
+$\beta$
+less times.</p><blockquote><p>But looking at the formula, we only give 10% weight to current delta right? It seems so, but let&rsquo;s take a careful look:</p></blockquote><h3 id=step-by-step-expansion>Step-by-step expansion<a hidden class=anchor aria-hidden=true href=#step-by-step-expansion>#</a></h3><p>Start with the momentum equation, with
+$V_0 = 0$
+,
+$\beta = 0.9$
+, and
+$1 - \beta = 0.1$
+. The recurrence is applied pointwise to every parameter:</p>$$
+V_t = \beta V_{t-1} + (1-\beta)g_t
+$$<p>where
+$g_t = \nabla W_t$
+is the gradient at step
+$t$
+. Unrolling the first few steps gives:</p><p><strong>Step 1</strong></p>$$
+V_1 = (1-\beta)g_1 = \mathbf{0.10}\,g_1
+$$<p><strong>Step 2</strong></p><p>Substitute
+$V_1$
+into
+$V_2$
+:</p>$$
+\begin{aligned}
+V_2
+&= \beta V_1 + (1-\beta)g_2 \\
+&= \beta(1-\beta)g_1 + (1-\beta)g_2 \\
+&= \mathbf{0.09}\,g_1 + \mathbf{0.10}\,g_2
+\end{aligned}
+$$<p><strong>Step 3</strong></p><p>Substitute
+$V_2$
+into
+$V_3$
+:</p>$$
+\begin{aligned}
+V_3 &= \beta V_2 + (1-\beta)g_3 \\
+&= \beta^2(1-\beta)g_1 + \beta(1-\beta)g_2 + (1-\beta)g_3 \\
+&= \left(\mathbf{0.081}\right)g_1 + \left(\mathbf{0.09}\right)g_2 + \left(\mathbf{0.10}\right)g_3
+\end{aligned}
+$$<h4 id=why-the-intuition-is-slightly-misleading>Why the intuition is slightly misleading<a hidden class=anchor aria-hidden=true href=#why-the-intuition-is-slightly-misleading>#</a></h4><p>The single update</p>$$
+V_t = 0.9V_{t-1} + 0.1g_t
+$$<p>looks as though 90% of the update comes from the previous value and only 10% comes from the current gradient. However, 90% is applied to the entire accumulated history, not to one individual past gradient.</p><ul><li>Once the velocity is expanded, the newest gradient
+$g_t$
+has weight
+$0.10$
+.</li><li>The previous gradient
+$g_{t-1}$
+has weight
+$0.09$
+.</li><li>The gradient two steps earlier,
+$g_{t-2}$
+, has weight
+$0.081$
+.</li><li>A gradient
+$k$
+steps earlier has weight
+$0.1(0.9)^k$
+. Thus, a gradient ten steps ago has weight</li></ul>$$
+0.1(0.9^{10}) \approx 0.035.
+$$<h3 id=recursive-form>Recursive Form<a hidden class=anchor aria-hidden=true href=#recursive-form>#</a></h3><p>The recurrence also has a closed-form expansion. Assuming
+$V_0 = 0$
+, and applying the operations pointwise to each parameter:</p>$$
+V_t = (1-\beta)\sum_{i=1}^{t}\beta^{t-i}g_i
+$$<p><strong>Breaking down each piece</strong></p><ul><li><strong>Gradient age,
+$t-i$
+:</strong> This counts how many steps have passed since gradient
+$g_i$
+was computed. For the current gradient,
+$i=t$
+, so
+$\beta^{t-i}=\beta^0=1$
+. For the previous gradient,
+$i=t-1$
+, so its factor is
+$\beta^1$
+.</li><li><strong>Exponential decay,
+$\beta^{t-i}$
+:</strong> Each step adds another factor of
+$\beta$
+to an older gradient, shrinking its weight exponentially.</li><li><strong>Scale,
+$1-\beta$
+:</strong> The weights sum to
+$1-\beta^t$
+after
+$t$
+steps. As
+$t$
+grows, this approaches
+$1$
+for
+$0 \leq \beta < 1$
+, since
+$\sum_{k=0}^{\infty}\beta^k = \frac{1}{1-\beta}$
+. So the weighted sum approaches a normalized average.</li></ul><blockquote><p>The formula is easy to reason, look at the one above it, every term has a
+$(1 - \beta)$
+, rest is just seeing that power of
+$\beta$
+and
+$g$
+are always same.</p></blockquote><h3 id=effect-of-learningrate-on-momentum>Effect of learningrate on Momentum<a hidden class=anchor aria-hidden=true href=#effect-of-learningrate-on-momentum>#</a></h3><p>For momentum since both hyperparameter
+$\beta$
+and learning rate
+$\alpha$
+affect the likelihood of convergence, its more typical to jsut tune the learningrate and keep
+$\beta$
+constant 0.9.</p><p>SGD with optimal learning rate will always outperform SGD with momentum with a learning rate that is magnitude smaller. But that is not a fair comparision.</p><p>However, since momentum introduced a higher possibility of overshooting a minima which might slow down convergence or possibly even prevent it, we want a way to rein it.</p><p>(rein means steer: like steering horse)</p><p>If the learning rate is little but too high, the loss has to circle back wasting extra steps.</p><p><img alt="Momentum update circling back near a minimum" loading=lazy src=/blog/images/momentum-overshoot.png></p><p>If the learning rate is way too high, then the loss will just explode and never converge.</p><p><img alt="A high learning rate sends momentum away from the minimum" loading=lazy src=/blog/images/momentum-divergence.png></p><h2 id=nesterov-accelerated-gradient-nag>Nesterov Accelerated Gradient (NAG)<a hidden class=anchor aria-hidden=true href=#nesterov-accelerated-gradient-nag>#</a></h2><p>Standard momentum looks at the slope <strong>where it is standing right now</strong>, adds its big accumulated velocity, and jumps blindly. By the time it realizes the ground is sloping upward on the other side of the valley, it has already overshot.</p><p><strong>NAG&rsquo;s fix (&ldquo;Look before you leap&rdquo;):</strong> Since we already know where our current velocity
+$V_{t}$
+is about to carry us, why measure the gradient at our current spot? NAG first takes a &ldquo;peek&rdquo; forward along its velocity vector, measures the gradient <strong>at that future spot</strong>, and uses that future slope to hit the brakes before flying past the minimum.</p><p>Picture a skateboarder rolling down into a smooth U-shaped bowl (like a skatepark half-pipe).</p><p><strong>1. Why the Skateboarder Overshoots</strong></p><p>Imagine the bottom of the bowl is our <strong>minimum</strong> (where we want to stop).</p><ul><li>As you roll down the left side, you build up a lot of speed <strong>(momentum)</strong>.</li><li>When you hit the flat bottom of the bowl, the slope is zero—there&rsquo;s nothing pushing you anymore.</li><li><strong>Do you stop at the bottom?</strong> No! Your speed carries you right past the bottom and partway up the right wall.</li><li>Once you go up the right wall, gravity pulls you backward, so you roll back down, overshoot to the left, and keep <strong>swinging back and forth</strong> (spiraling) until friction slowly brings you to rest.</li></ul><p>If you pushed off way too hard at the start (a l<strong>earning rate
+$\alpha $
+that&rsquo;s too big</strong>), you fly right over the top edge of the bowl and never come back.</p><p><strong>2. How Nesterov (NAG) Fixes This</strong></p><p>In <strong>regular Momentum</strong>, you make decisions like this:</p><ol><li>Look straight down at the ground <strong>under your feet right now</strong>.</li><li>Add your current rolling speed and jump forward blindly.
+Because you only looked under your feet before jumping, you didn&rsquo;t notice you were about to slam into the upward wall on the other side!</li></ol><p>In <strong>Nesterov (NAG)</strong>, you do one tiny, smart thing differently:</p><ol><li><strong>Peek ahead</strong> to the spot where your current speed is about to take you.</li><li>Check the slope <strong>at that future spot</strong> first.</li><li>If that future spot is already sloping uphill, you see it coming and <strong>tap the brakes before you overshoot</strong>.</li></ol><p>That&rsquo;s literally all NAG is: <strong>&ldquo;look where you&rsquo;re going to land before you jump.&rdquo;</strong></p><h3 id=how-the-formula-changes>How the Formula Changes<a hidden class=anchor aria-hidden=true href=#how-the-formula-changes>#</a></h3><h4 id=1-regular-momentum-measures-where-you-are>1. Regular Momentum (Measures Where You Are)<a hidden class=anchor aria-hidden=true href=#1-regular-momentum-measures-where-you-are>#</a></h4>$$
+\begin{aligned}V_{t+1}&=\beta V_{t}+(1-\beta )\,\nabla L(\mathbf{W}_{\mathbf{t}})\\ W_{t+1}&=W_{t}-\alpha V_{t+1}\end{aligned}
+$$<ul><li>You check the slope right at your current spot:
+$W_{t}$
+.</li></ul><ol start=2><li>Nesterov Momentum / NAG (Measures Where You&rsquo;re About to Land)</li></ol>$$
+\begin{aligned}
+V_{t+1} &= \beta V_t + (1-\beta)\nabla L\left(W_t - \alpha\beta V_t\right) \\
+W_{t+1} &= W_t - \alpha V_{t+1}
+\end{aligned}
+$$<ul><li>The look-ahead changes the point where we evaluate the gradient: it is inside
+$\nabla L(\cdot)$
+.</li><li>Instead of evaluating the gradient at
+$W_t$
+, we evaluate it at
+$W_t - \alpha\beta V_t$
+, a look-ahead point in the direction of the current momentum.</li></ul><p>How to Read That One Change Slowly</p><ol><li><strong>Current position:</strong>
+$W_t$
+is where you are standing right now.</li><li><strong>Coasting step:</strong>
+$-\alpha\beta V_t$
+is the step your existing velocity would carry you.</li><li><strong>Look-ahead point:</strong>
+$W_t - \alpha\beta V_t$
+is where you would land if you coasted.</li><li><strong>Gradient at the look-ahead point:</strong>
+$\nabla L(W_t - \alpha\beta V_t)$
+checks the slope there, so the update can account for where the momentum is taking you.</li></ol><p><img alt="Nesterov accelerated gradient compared with standard momentum" loading=lazy src=/blog/images/nesterov-momentum-trajectory.png></p><blockquote><p>so the intuition is correction starts earlier, een though overshooting is still possible because its not abrupt crrection</p></blockquote><ul><li><strong>Earlier correction:</strong> By looking at
+$W_t - \alpha\beta V_t$
+, NAG evaluates the slope ahead of the current position. If that slope points uphill, the update can begin correcting before the parameters reach the bottom of the valley.</li><li><strong>Correction remains gradual:</strong> The look-ahead gradient enters
+$V_{t+1}$
+with coefficient
+$1-\beta$
+(for example,
+$0.1$
+when
+$\beta=0.9$
+). It changes the velocity incrementally, so overshooting can still happen when the existing velocity is large.</li></ul><p>Here is why results vary depending on the problem domain
+• Where NAG shines: On smooth, predictable curves (like convex problems or well-behaved neural nets), peeking ahead gives cleaner, faster convergence with less spiraling.
+• Where NAG can struggle: On very noisy mini-batches or jagged loss landscapes, peeking one step ahead can land on a misleading, noisy bump—causing NAG to &ldquo;brake&rdquo; based on a false alarm.
+• Shared blind spot: Both Momentum and NAG still use one single learning rate (α) for every single weight in the network. Neither can slow down for steep, sensitive parameters while speeding up for flat, rare ones—which is the exact limitation that leads straight into AdaGrad and RMSprop next.</p><p>Momentum can be a game changer but there are additional characteristics of loss function that might work against us.</p><p>Look at this flat, parabolic surface. It is steep across one direction and nearly flat along the valley toward the center.</p><p><img alt="A flat parabolic loss surface with a long, shallow valley" loading=lazy src=/blog/images/flat-parabolic-surface.png></p><p>Here, full-batch GD makes slow progress along the shallow direction, while momentum can oscillate across the steep direction.</p><p><img alt="Full-batch gradient descent and momentum paths on a narrow valley" loading=lazy src=/blog/images/gd-vs-momentum-on-valley.png></p><p>Both optimizers take a long path toward the minimum. At the starting point, the gradient component along
+$W_1$
+is much larger than the component along
+$W_2$
+, so updates first move mostly along
+$W_1$
+. Near the valley floor, progress toward the center depends on the much smaller
+$W_2$
+component, making gradient steps slow.</p><p><img alt="Gradient components along the steep and shallow valley directions" loading=lazy src=/blog/images/gradient-components-w1-w2.png></p><p>Valleys like this can arise when features have very different scales or frequencies. For example, a feature may be zero for most examples but carry a strong signal when it is nonzero. A single shared learning rate can make progress on one direction too slow while updates in another direction remain large.</p><p>It would be nice if we could take slightly larger steps in
+$W_2$
+direction and smaller steps in
+$W_1$
+direction to avoid getting stuck in that flat region.</p><p><img alt="SGD and momentum trajectories in the gradient field along \n$W_1$\n\n and \n$W_2$\n\n" loading=lazy src=/blog/images/momentum-gradient-field-w1-w2.png></p><h2 id=adagrad>AdaGrad<a hidden class=anchor aria-hidden=true href=#adagrad>#</a></h2><p>To solve the narrow-valley problem, AdaGrad introduces a simple but powerful shift: instead of using one global learning rate
+$\alpha$
+for the entire model, <strong>every parameter gets its own adaptive learning rate</strong> based on its gradient history.</p><ul><li><strong>The intuition:</strong> If a parameter consistently receives large gradients, it is likely sitting on a steep slope and needs smaller, more cautious steps to avoid bouncing. If a parameter rarely updates or sits in a flat region with tiny gradients, it needs larger steps to make meaningful progress.</li><li><strong>How it tracks history:</strong> AdaGrad keeps a running sum of all past squared gradients for each weight individually, then scales down that weight&rsquo;s learning rate by the square root of its accumulated history.</li><li><strong>Where it shines:</strong> It works especially well on <strong>sparse data</strong> (like text or recommendation systems), where rare features get large, decisive updates whenever they appear while common features get gently damped.</li></ul><h3 id=formula-for-adagrad>Formula for AdaGrad<a hidden class=anchor aria-hidden=true href=#formula-for-adagrad>#</a></h3><p>To give each parameter its own custom learning rate, AdaGrad keeps a running tally
+$S_t$
+of all past squared gradients for each weight individually. The operations below apply elementwise to each parameter:</p>$$
+\begin{aligned}
+S_t &= S_{t-1} + \left(\nabla L(W_t)\right)^2 \\
+W_{t+1} &= W_t - \frac{\alpha}{\sqrt{S_t + \epsilon}}\nabla L(W_t)
+\end{aligned}
+$$<ul><li><strong>Why square the gradient?</strong> Because slopes can be positive or negative, and we only care about how steep the parameter has been, not which direction it pointed.</li><li><strong>How it fulfills your
+$W_1$
+vs.
+$W_2$
+wish:</strong><ul><li>Along steep
+$W_1$
+, gradients are huge, so
+$S_t$
+grows massive. Dividing
+$\alpha$
+by
+$\sqrt{S_t}$
+shrinks the step size (no more bouncing!).</li><li>Along flat
+$W_2$
+, gradients are tiny, so
+$S_t$
+stays tiny. Dividing
+$\alpha$
+by
+$\sqrt{S_t}$
+keeps the step size larger (faster progress!).</li></ul></li><li><strong>Why
+$\epsilon$
+(epsilon, like
+$10^{-8}$
+)?</strong> Just a tiny safety cushion so you never divide by zero on step 1.</li><li><strong>The fatal flaw:</strong> Because
+$\left(\nabla L(W_t)\right)^2$
+is always positive,
+$S_t$
+only ever grows bigger. Eventually
+$\sqrt{S_t}$
+gets so huge that the effective learning rate
+$\frac{\alpha}{\sqrt{S_t}}$
+shrinks to zero, freezing training early.</li></ul><p><img alt="AdaGrad and SGD taking different paths toward a minimum" loading=lazy src=/blog/images/adagrad-vs-sgd.png></p><h3 id=the-catch-why-adagrad-runs-out-of-steam>The Catch: Why AdaGrad Runs Out of Steam<a hidden class=anchor aria-hidden=true href=#the-catch-why-adagrad-runs-out-of-steam>#</a></h3><p>Because squared gradients are always positive, the running sum
+$S_t$
+only ever grows larger with every training step. Over long training runs—especially in deep neural networks—that denominator becomes so huge that the effective learning rate shrinks to nearly zero, causing the model to stop learning altogether before reaching the minimum.</p><h2 id=rmsprop-root-mean-square-propagation>RMSprop (Root Mean Square Propagation)<a hidden class=anchor aria-hidden=true href=#rmsprop-root-mean-square-propagation>#</a></h2><p>To stop AdaGrad from choking off its own learning rate, Geoffrey Hinton introduced RMSprop (famously in an unpublished Coursera lecture) with a remarkably simple fix: give the optimizer a short-term memory instead of an infinite one.</p><ul><li><strong>The intuition:</strong> A parameter that encountered steep cliffs early in training shouldn&rsquo;t be permanently punished with a microscopic learning rate later on when it reaches a flatter region. Instead of remembering every squared gradient since step 1, the optimizer should only care about recent slope steepness.</li><li><strong>How it works:</strong> RMSprop replaces AdaGrad&rsquo;s ever-growing cumulative sum with the exact same Exponentially Weighted Moving Average (EWMA) we used in Momentum—applied to squared gradients instead of raw gradients.</li><li><strong>Why it solves the valley problem:</strong> Steep directions (
+$W_1$
+) still get damped quickly so they stop bouncing, while flat directions (
+$W_2$
+) maintain healthy step sizes—except now, once the optimizer exits a steep region, the denominator smoothly decays and lets learning continue at full speed.</li></ul><p>For gradient
+$g_t=\nabla L(W_t)$
+, RMSprop updates the running average of squared gradients, then uses it to scale the parameter update:</p>$$
+\begin{aligned}
+v_t &= \rho v_{t-1} + (1-\rho)g_t^2 \\
+W_{t+1} &= W_t - \frac{\alpha}{\sqrt{v_t+\epsilon}}g_t
+\end{aligned}
+$$<p>Here,
+$0\leq\rho<1$
+controls how quickly older squared gradients are forgotten. The operations on
+$v_t$
+and
+$g_t$
+are elementwise, so each parameter gets its own recent-gradient scale.</p><h2 id=adam-adaptive-moment-estimation>Adam (Adaptive Moment Estimation)<a hidden class=anchor aria-hidden=true href=#adam-adaptive-moment-estimation>#</a></h2><p>By now, we have two powerful ideas that solve completely different problems:</p><ul><li><strong>Momentum</strong> tracks the moving average of gradients (the first moment) to smooth out noisy updates and build speed along consistent downhill directions.</li><li><strong>RMSprop</strong> tracks the moving average of squared gradients (the second moment) to give every parameter its own adaptive step size—shrinking updates in steep directions and boosting them in flat ones.</li></ul><p>Adam (introduced by Kingma & Ba in 2015) simply combines both mechanisms into a single optimizer, keeping two separate running averages for every weight in the network.</p><h3 id=step-1-track-both-moments>Step 1: Track Both Moments<a hidden class=anchor aria-hidden=true href=#step-1-track-both-moments>#</a></h3><p>At each training step
+$t$
+, we compute the current gradient
+$g_t = \nabla L(W_t)$
+and update two exponentially weighted moving averages (both initialized to 0):</p>$$
+\begin{aligned}
+m_t &= \beta_1m_{t-1}+(1-\beta_1)g_t && \text{(Momentum: mean of gradients)} \\
+v_t &= \beta_2v_{t-1}+(1-\beta_2)g_t^2 && \text{(RMSprop: uncentered variance of gradients)}
+\end{aligned}
+$$<ul><li><strong>$m_t$
+(First Moment):</strong> Acts like velocity—telling us which direction we should consistently move. Typically
+$\beta_1=0.9$
+.</li><li><strong>$v_t$
+(Second Moment):</strong> Acts like RMSprop&rsquo;s terrain tracker—telling us how steep or noisy that parameter has been recently. Typically
+$\beta_2=0.999$
+.</li></ul><h3 id=step-2-bias-correction-fixing-the-cold-start>Step 2: Bias Correction (Fixing the Cold Start)<a hidden class=anchor aria-hidden=true href=#step-2-bias-correction-fixing-the-cold-start>#</a></h3><p>Because both
+$m_0$
+and
+$v_0$
+start at 0, they are heavily biased toward zero during the first few training steps—especially
+$v_t$
+, where
+$\beta_2=0.999$
+gives the first gradient a weight of only
+$0.001$
+(
+$1-\beta_2$
+). Without a fix, the early steps would be artificially tiny.
+Adam corrects this &ldquo;cold start&rdquo; bias by scaling both estimates up during early iterations:</p>$$
+\begin{aligned}
+\hat{m}_t &= \frac{m_t}{1-\beta_1^t} \\
+\hat{v}_t &= \frac{v_t}{1-\beta_2^t}
+\end{aligned}
+$$<ul><li><strong>When
+$t$
+is small (e.g.,
+$t=1$
+):</strong> Dividing by
+$1-0.9^1=0.1$
+boosts
+$\hat{m}_1$
+by
+$10\times$
+, undoing the pull toward zero.</li><li><strong>When
+$t$
+grows large:</strong> Since
+$\beta_1<1$
+and
+$\beta_2<1$
+, both
+$\beta_1^t$
+and
+$\beta_2^t$
+shrink to 0, so the denominator becomes
+$1-0=1$
+and bias correction smoothly turns itself off.</li></ul><h3 id=step-3-the-final-adam-update-rule>Step 3: The Final Adam Update Rule<a hidden class=anchor aria-hidden=true href=#step-3-the-final-adam-update-rule>#</a></h3><p>Finally, Adam combines the bias-corrected direction (
+$\hat{m}_t$
+) with the bias-corrected adaptive scaling (
+$\hat{v}_t$
+) to update the weights:</p>$$
+W_{t+1}=W_t-\frac{\alpha}{\sqrt{\hat{v}_t}+\epsilon}\hat{m}_t
+$$<ul><li><strong>Numerator (
+$\hat{m}_t$
+):</strong> Moves smoothly along the momentum-averaged direction instead of reacting blindly to a single noisy batch.</li><li><strong>Denominator (
+$\sqrt{\hat{v}_t}+\epsilon$
+):</strong> Automatically shrinks steps for steep, volatile weights and preserves larger steps for flat, sparse weights (with
+$\epsilon=10^{-8}$
+preventing division by zero).</li><li><strong>Typical defaults:</strong>
+$\alpha=0.001$
+,
+$\beta_1=0.9$
+,
+$\beta_2=0.999$
+,
+$\epsilon=10^{-8}$
+.</li></ul></div><footer class=post-footer><ul class=post-tags><li><a href=https://sankethbk.github.io/blog/tags/ml/>Ml</a></li><li><a href=https://sankethbk.github.io/blog/tags/training/>Training</a></li><li><a href=https://sankethbk.github.io/blog/tags/optimization/>Optimization</a></li><li><a href=https://sankethbk.github.io/blog/tags/gradients/>Gradients</a></li><li><a href=https://sankethbk.github.io/blog/tags/sgd/>Sgd</a></li><li><a href=https://sankethbk.github.io/blog/tags/adam/>Adam</a></li></ul></footer></article></main><footer class=footer><span>&copy; 2026 <a href=https://sankethbk.github.io/blog/>Sanketh's Blog</a></span> ·
+<span>Powered by
+<a href=https://gohugo.io/ rel="noopener noreferrer" target=_blank>Hugo</a> &
+<a href=https://github.com/adityatelange/hugo-PaperMod/ rel=noopener target=_blank>PaperMod</a></span></footer><a href=#top aria-label="go to top" title="Go to Top (Alt + G)" class=top-link id=top-link accesskey=g><svg viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z"/></svg>
+</a><script>let menu=document.getElementById("menu");menu&&(menu.scrollLeft=localStorage.getItem("menu-scroll-position"),menu.onscroll=function(){localStorage.setItem("menu-scroll-position",menu.scrollLeft)}),document.querySelectorAll('a[href^="#"]').forEach(e=>{e.addEventListener("click",function(e){e.preventDefault();var t=this.getAttribute("href").substr(1);window.matchMedia("(prefers-reduced-motion: reduce)").matches?document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView():document.querySelector(`[id='${decodeURIComponent(t)}']`).scrollIntoView({behavior:"smooth"}),t==="top"?history.replaceState(null,null," "):history.pushState(null,null,`#${t}`)})})</script><script>var mybutton=document.getElementById("top-link");window.onscroll=function(){document.body.scrollTop>800||document.documentElement.scrollTop>800?(mybutton.style.visibility="visible",mybutton.style.opacity="1"):(mybutton.style.visibility="hidden",mybutton.style.opacity="0")}</script></body></html>
