@@ -396,3 +396,383 @@ $$
 - **Denominator ($\sqrt{\hat{v}_t}+\epsilon$):** Automatically shrinks steps for steep, volatile weights and preserves larger steps for flat, sparse weights (with $\epsilon=10^{-8}$ preventing division by zero).
 - **Typical defaults:** $\alpha=0.001$, $\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$.
 
+## Regularization
+
+Let's go back to a simple linear regression problem.
+
+Suppose we have a model:
+
+$$
+\hat{y}=w_1x_1+w_2x_2+b
+$$
+
+And we train it using mean squared error:
+
+$$
+L(W)=\frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i-y_i)^2
+$$
+
+Everything we've studied about optimizers so far has been concerned with finding:
+
+$$
+W^*=\operatorname*{arg\,min}_{W}L(W)
+$$
+
+Read it as: “W star is the value of W that minimizes L of W.”
+- $\min$ returns the minimum value of the loss.
+- $\arg\min$ returns the argument (weights $W$) at which that minimum occurs.
+
+We have implicitly assumed that the smaller the loss, the better the model.
+
+But there is a subtle problem: **we are minimizing the loss on the training dataset, not on the entire population of data that the model will encounter.**
+
+Consider two models that achieve approximately the same training loss.
+
+| Parameter | Model A | Model B |
+| --- | ---: | ---: |
+| $w_1$ | 2 | 200 |
+| $w_2$ | 1 | −197 |
+| Training loss | 0.01 | 0.01 |
+Suppose $x_1$ and $x_2$ are highly correlated in our training dataset, and both happen to equal 1 for a particular example.
+
+Both models predict:
+
+$$
+\begin{aligned}
+\hat{y}_A &= 2(1)+1(1)=3 \\
+\hat{y}_B &= 200(1)-197(1)=3
+\end{aligned}
+$$
+
+Both are equally correct.
+
+Now suppose we encounter an unseen example where $x_1=1.01$ and $x_2=1$.
+
+Model A:
+
+$$
+\hat{y}_A=2(1.01)+1(1)=3.02
+$$
+
+Model B:
+
+$$
+\hat{y}_B=200(1.01)-197(1)=5
+$$
+
+A tiny change in the input caused a massive change in Model B's prediction.
+
+This is because:
+
+$$
+\frac{\partial \hat{y}}{\partial x_1}=w_1
+$$
+
+In this linear model, the magnitude of the weight directly determines how sensitive the output is to changes in the corresponding input.
+
+Model B has learned a fragile relationship that happens to work on the training data.
+
+This is one mechanism through which overfitting can occur.
+
+Large weights are not inherently bad, and small weights do not guarantee generalization, particularly in deep neural networks. But discouraging unnecessarily large weights is often a useful inductive bias.
+
+What if, instead of telling the optimizer:
+> Find the weights that minimize prediction error.
+
+We told it:
+> Find the weights that minimize prediction error, but also prefer smaller weights whenever possible.
+
+We don't need to change the optimizer at all to accomplish this.
+
+We can simply change the loss function.
+
+Our original loss was $L_{\text{data}}(W)$.
+
+We introduce a second term:
+
+$$
+L_{\text{total}}(W)=L_{\text{data}}(W)+\lambda R(W)
+$$
+
+- $L_{\text{data}}(W)$ measures prediction error.
+- $R(W)$ measures some undesirable property of the model, such as large weights.
+- $\lambda$ is a hyperparameter controlling how much we care about that property.
+
+This is called regularization.
+
+Notice that we haven't changed SGD, Momentum, RMSprop or Adam. They don't even need to know why the loss function changed. They simply receive gradients and try to minimize the new objective.
+
+> Main idea here is since another term of weight is added directly to total loss, lower values of weights producing smaller losses will take precendence over larger weights doing same. 
+
+## L2 Regularization
+
+You have actually encountered the mathematical foundation of L2 regularization already while studying linear algebra: the Euclidean norm of a vector.
+
+Given a weight vector:
+
+$$
+W=\begin{bmatrix}w_1\\w_2\\w_3\end{bmatrix}
+$$
+
+Its L2 norm is:
+
+$$
+\|W\|_2=\sqrt{w_1^2+w_2^2+w_3^2}
+$$
+
+Its squared L2 norm is:
+
+$$
+\|W\|_2^2=w_1^2+w_2^2+w_3^2
+$$
+
+L2 regularization adds a penalty proportional to the squared L2 norm of the weights to the loss function.
+
+$$
+\boxed{L_{\text{total}}(W)=L_{\text{data}}(W)+\frac{\lambda}{2}\|W\|_2^2}
+$$
+
+Or, expanded:
+
+$$
+L_{\text{total}}(W)=L_{\text{data}}(W)+\frac{\lambda}{2}\sum_{j=1}^{d}w_j^2
+$$
+
+The factor $\frac12$ is merely a mathematical convenience that will become apparent when we differentiate.
+
+### Why square the weights?
+
+Let's revisit our two models.
+
+| Quantity | Model A | Model B |
+| --- | ---: | ---: |
+| $w_1$ | 2 | 200 |
+| $w_2$ | 1 | −197 |
+| Training loss | 0.01 | 0.01 |
+| Squared L2 norm | 5 | 78,809 |
+
+Without regularization, the optimizer has no preference between these two solutions based on their training loss.
+
+With L2 regularization, Model B becomes considerably more expensive.
+
+Suppose $\lambda=0.001$.
+
+$$
+L_A=0.01+\frac{0.001}{2}(5)=0.0125
+$$
+
+$$
+L_B=0.01+\frac{0.001}{2}(78{,}809)=39.4145
+$$
+
+Even though both models have identical prediction errors, the optimizer now has a strong preference for Model A.
+
+### What happens to the loss surface?
+
+Think back to the loss surfaces in your optimizer notes.
+
+Suppose the original loss function has a long, shallow valley containing many approximately equally good solutions.
+
+Adding L2 regularization introduces an additional bowl-shaped surface:
+
+$$
+R(w_1,w_2)=\frac{\lambda}{2}(w_1^2+w_2^2)
+$$
+
+This bowl is centered at the origin.
+
+Adding these two surfaces together changes the landscape that the optimizer sees. Points farther away from the origin become more expensive.
+
+
+**We are not changing how the optimizer navigates the landscape. We are changing the landscape itself.**
+
+The minimum of the regularized loss function may therefore be different from the minimum of the original loss function.
+
+### What if $\lambda$ is too large?
+
+| Value of $\lambda$ | Effect |
+| --- | --- |
+| $\lambda=0$ | No regularization |
+| Small $\lambda$ | Mild preference for smaller weights |
+| Moderate $\lambda$ | Stronger penalty against large weights |
+| Extremely large $\lambda$ | Weights approach zero, potentially causing underfitting |
+
+We are deliberately willing to sacrifice some training accuracy in the hope of achieving better accuracy on unseen data.
+
+
+### What is weight decay?
+
+Weight decay means shrinking a weight toward zero a little on each optimizer step. For one weight, the decay contribution is proportional to the weight's current value:
+
+$$
+\Delta w_{\text{decay}}=-\eta_t\lambda w_{t-1}
+$$
+
+The larger the weight, the larger the shrinkage. The learning rate $\eta_t$ and decay coefficient $\lambda$ set how much it shrinks on that step.
+
+### How L2 regularization becomes weight decay
+
+Consider a single weight $w$.
+
+Our new loss function is:
+
+$$
+L_{\text{total}}(w)=L_{\text{data}}(w)+\frac{\lambda}{2}w^2
+$$
+
+Differentiate with respect to $w$:
+
+$$
+\frac{\partial L_{\text{total}}}{\partial w}=\frac{\partial L_{\text{data}}}{\partial w}+\lambda w
+$$
+
+The factor of 2 from differentiating $w^2$ cancels the $\frac12$.
+
+Let:
+
+$$
+g_t=\frac{\partial L_{\text{data}}}{\partial w_t}
+$$
+
+Therefore, the gradient received by our optimizer is:
+
+$$
+g_t^{\text{total}}=g_t+\lambda w_t
+$$
+
+Now substitute this into the vanilla SGD update rule that you already know:
+
+$$
+w_{t+1}=w_t-\alpha g_t^{\text{total}}
+$$
+
+$$
+w_{t+1}=w_t-\alpha(g_t+\lambda w_t)
+$$
+
+Expand:
+
+$$
+w_{t+1}=w_t-\alpha g_t-\alpha\lambda w_t
+$$
+
+Rearrange:
+
+$$
+\boxed{w_{t+1}=(1-\alpha\lambda)w_t-\alpha g_t}
+$$
+
+Look carefully at what happened.
+
+Our update now consists of two independent operations:
+
+$$
+w_{t+1}=\underbrace{(1-\alpha\lambda)w_t}_{\text{Shrink existing weight}}-\underbrace{\alpha g_t}_{\text{Learn from data}}
+$$
+
+The first term shrinks the weight by a small percentage on every training step.
+
+The second term is our normal gradient descent update.
+
+**This shrinking operation is called weight decay.**
+
+> The above equation is the key takeaway from regularization, even though the term $\lambda$ came from equation of $g$, it factored out neatly that it looks like weight shrinks independently of loss from data.
+
+**What if there is no gradient from the data? Suppose:**
+
+$$
+g_t=0
+$$
+
+Then:
+
+$$
+w_{t+1}=(1-\alpha\lambda)w_t
+$$
+
+Repeated application gives:
+
+$$
+w_t=(1-\alpha\lambda)^tw_0
+$$
+
+Assuming a constant learning rate and a suitably small positive $\alpha\lambda$, the weight exponentially decays toward zero.
+
+This is similar to the exponential decay you studied in momentum, except that here we are decaying the weight itself rather than the influence of historical gradients.
+### An important distinction
+
+L2 regularization and weight decay are conceptually different operations.
+
+| L2 regularization | Weight decay |
+| --- | --- |
+| Modifies the loss function | Modifies the parameter update |
+| Adds $\frac{\lambda}{2}|W|^2$ to the loss | Directly shrinks weights |
+| Produces an additional gradient $\lambda W$ | Multiplies weights by $(1-\alpha\lambda)$ |
+| Operates at the objective level | Operates at the optimizer level |
+
+For vanilla SGD without momentum, these two operations happen to be mathematically equivalent.
+
+This equivalence is precisely what breaks when we introduce adaptive optimizers.
+
+### Why L2 regularization behaves differently in Adam
+
+Recall Adam's update rule:
+
+$$
+w_{t+1}=w_t-\alpha\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}
+$$
+
+Suppose we introduce L2 regularization exactly as we did with SGD.
+
+The gradient becomes:
+
+$$
+g_t^{\text{total}}=g_t+\lambda w_t
+$$
+
+But Adam doesn't directly multiply this gradient by the learning rate.
+
+Instead, it feeds it into both moving averages:
+
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)(g_t+\lambda w_t)
+$$
+
+$$
+v_t=\beta_2v_{t-1}+(1-\beta_2)(g_t+\lambda w_t)^2
+$$
+
+There are two problems if our intention is to achieve ordinary weight decay.
+
+The regularization gradient is now part of the momentum history. It is also part of the squared gradient history used to determine the adaptive learning rate.
+
+In vanilla SGD, we could easily separate the regularization term from the learning term. In Adam, they have become entangled.
+
+
+## AdamW
+
+AdamW fixes a subtle bug in how standard Adam handles weight decay (regularization), where large, noisy weights end up getting shrunk less than they should.
+
+### The Problem with Weight Decay in Standard Adam
+
+To keep neural networks from overfitting, we usually want large weights to shrink slightly toward zero on every step—a technique called weight decay (or L2 regularization).
+
+- **How it works in plain SGD:** Adding an L2 penalty to the loss function simply adds $\lambda w$ to the gradient. When SGD multiplies that by the learning rate $\eta$, every weight gets shrunk proportionally by $-\eta\lambda w$. Simple and clean.
+- **What goes wrong in standard Adam:** If you add $\lambda w$ into the gradient before Adam computes its moving averages ($m_t$ and $v_t$), that weight-decay penalty gets divided by $\sqrt{\hat{v}_t}$ (the history of large gradients):
+  - Weights with huge, volatile gradients have a massive $\sqrt{\hat{v}_t}$ denominator—which accidentally shrinks their weight decay too, meaning the biggest, most unstable weights barely get regularized at all.
+  - Weights with tiny gradients have a tiny denominator—so they get aggressively shrunk toward zero even when they shouldn't.
+
+### AdamW's Simple Fix ("Decoupled" Weight Decay)
+
+AdamW (introduced by Loshchilov & Hutter in 2019) simply takes weight decay out of the gradient and applies it directly to the weight after the adaptive Adam step:
+
+$$
+\begin{aligned}
+w_t &= \underbrace{(1-\eta_t\lambda)w_{t-1}}_{\text{clean, uniform weight decay}} \\
+&\quad-\underbrace{\eta_t\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}}_{\text{pure Adam gradient step}}
+\end{aligned}
+$$
+
+By decoupling the two, every weight gets shrunk at a consistent, predictable rate regardless of how big or noisy its past gradients were—which is why AdamW became the universal standard for training Transformers and modern LLMs.
+
+> So what adamw did is instead og adding lambda w to the equation of g and hoping its derivative ends up in right place in weight update equation - which it did in other cases, it directly modifies weight modificiation equation directly
