@@ -8,7 +8,7 @@ tags: ["ml", "training", "optimization", "gradients", "sgd", "adam"]
 
 # Gradient Optimizers
 
-Optimizers are the algorithms that determine how the weights of the model are tuned during backpropagation. It doesn't matter whether we're talking about enural network or a much simpler linear regression model. We've already been using optimizers - **Stochastic Gradient Descent**. But the one which revolutioned ML is **Adam** (Adaptive Moment Estimation) in 2015. The original paper has been cited 176k times. Also in 2018, a new paper was published that corrected a small issue with the proof from the original paper called **AMS Grad.** Needless to say the Adam optimizer is incredibly powerful and it or some variation of it is the optimzier choice when training modern LLM's.
+Optimizers are the algorithms that determine how the weights of the model are tuned during backpropagation. It doesn't matter whether we're talking about neural network or a much simpler linear regression model. We've already been using optimizers - **Stochastic Gradient Descent**. But the one which revolutioned ML is **Adam** (Adaptive Moment Estimation) in 2015. The original paper has been cited 176k times. Also in 2018, a new paper was published that corrected a small issue with the proof from the original paper called **AMS Grad.** Needless to say the Adam optimizer is incredibly powerful and it or some variation of it is the optimzier choice when training modern LLM's.
 
 ## The Loss Function
 
@@ -177,11 +177,11 @@ $$
 - **Exponential decay, $\beta^{t-i}$:** Each step adds another factor of $\beta$ to an older gradient, shrinking its weight exponentially.
 - **Scale, $1-\beta$:** The weights sum to $1-\beta^t$ after $t$ steps. As $t$ grows, this approaches $1$ for $0 \leq \beta < 1$, since $\sum_{k=0}^{\infty}\beta^k = \frac{1}{1-\beta}$. So the weighted sum approaches a normalized average.
 
-> The formula is easy to reason, look at the one above it, every term has a $(1 - \beta)$, rest is just seeing that power of $\beta$ and $g$ are always same. 
+> The formula is easy to reason, look at the one above it, every term has a $(1 - \beta)$, rest is just seeing that power of $\beta$ and $g$ are always add to same. 
 
-### Effect of learningrate on Momentum
+### Effect of learning rate on Momentum
 
-For momentum since both hyperparameter $\beta$ and learning rate $\alpha$ affect the likelihood of convergence, its more typical to jsut tune the learningrate and keep $\beta$ constant 0.9. 
+For momentum since both hyperparameter $\beta$ and learning rate $\alpha$ affect the likelihood of convergence, its more typical to jsut tune the learning rate and keep $\beta$ constant 0.9. 
 
 SGD with optimal learning rate will always outperform SGD with momentum with a learning rate that is magnitude smaller. But that is not a fair comparision. 
 
@@ -706,7 +706,7 @@ L2 regularization and weight decay are conceptually different operations.
 | L2 regularization | Weight decay |
 | --- | --- |
 | Modifies the loss function | Modifies the parameter update |
-| Adds $\frac{\lambda}{2}|W|^2$ to the loss | Directly shrinks weights |
+| Adds $\frac{\lambda}{2}\lVert W\rVert_2^2$ to the loss | Directly shrinks weights |
 | Produces an additional gradient $\lambda W$ | Multiplies weights by $(1-\alpha\lambda)$ |
 | Operates at the objective level | Operates at the optimizer level |
 
