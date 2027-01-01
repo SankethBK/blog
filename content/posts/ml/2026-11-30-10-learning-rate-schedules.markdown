@@ -30,6 +30,101 @@ The curve looks simple, but it sits inside a stateful training loop. Changing th
 
 We will first freeze one pending AdamW update and predict the immediate effect of halving its rate. Then we will reconstruct linear and cosine schedules, decide what their clock counts, and connect them to Lab 3.5.
 
+> A learning-rate schedule simply makes the learning rate a function of the training step instead of a constant.
+>
+> Instead of:
+>
+> $$W_{t+1}=W_t-\alpha g_t$$
+>
+> We have:
+>
+> $$W_{t+1}=W_t-\alpha_t g_t$$
+>
+> The subscript $t$ indicates that the learning rate can be different at every optimizer update.
+>
+> ### 1. Why would we want to change the learning rate?
+>
+> Recall the loss surface you studied in your optimizer notes.
+>
+> Ideally, when we are far away from the minimum, we want to take large steps to cover ground quickly. But as we approach the minimum, we want to take smaller, more precise steps to avoid overshooting.
+>
+> You might immediately ask:
+>
+> Doesn't gradient descent already achieve this? Gradients become smaller as we approach the minimum, so the step size naturally decreases.
+>
+> Yes, but there are two important complications:
+> - In mini-batch SGD, gradients remain noisy even near the minimum because different batches have different loss surfaces.
+> - In Adam, gradients are normalized by their historical magnitude. Smaller gradients don't necessarily translate into proportionally smaller updates.
+>
+> Reducing the learning rate later in training gives us explicit control over how aggressively the optimizer updates the weights.
+>
+> ### 2. Why not start with a large learning rate?
+>
+> This introduces another concept called warmup.
+>
+> At the beginning of training:
+> - Weights are typically randomly initialized.
+> - Adam's moment estimates have very little gradient history.
+> - The model has not yet established useful internal representations.
+>
+> Taking aggressive steps during this unstable period can destabilize training, especially in large Transformers.
+>
+> Instead, we gradually increase the learning rate over the first few hundred or thousand updates, allowing training to stabilize before reaching the intended peak learning rate.
+>
+> This is called learning-rate warmup.
+>
+> ### 3. Putting warmup and decay together
+>
+> ![Illustration of linear warmup followed by cosine decay](/blog/images/learning-rate-warmup-cosine-decay.png)
+>
+> Suppose we plan to train a model for 10,000 optimizer steps.
+>
+> | Training step | Learning rate | Purpose |
+> | ---: | ---: | --- |
+> | 0 | 0 | Start cautiously |
+> | 500 | 0.0005 | Build up gradually |
+> | 1,000 | 0.001 | Reach peak learning rate |
+> | 5,000 | 0.00063 | Gradually reduce step size |
+> | 8,000 | 0.00021 | Refine the weights |
+> | 10,000 | 0.0001 | Finish with small updates |
+>
+> These are illustrative values, not universal defaults.
+>
+> ### 4. How does this interact with AdamW?
+>
+> Recall the AdamW equation you just studied:
+>
+> $$W_{t+1}=(1-\alpha\lambda)W_t-\alpha\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$$
+>
+> The only change is replacing the constant $\alpha$ with $\alpha_t$:
+>
+> $$W_{t+1}=(1-\alpha_t\lambda)W_t-\alpha_t\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$$
+>
+> Notice a few interesting things:
+> - The equations for $m_t$ and $v_t$ remain unchanged.
+> - Bias correction remains unchanged.
+> - Previously accumulated gradient history is preserved.
+> - Both the gradient update and weight decay become smaller as the learning rate decreases.
+>
+> If we halve the learning rate while keeping everything else fixed, the entire current weight displacement is halved.
+>
+> ### 5. Isn't Adam already adapting the learning rate?
+>
+> This is an important distinction.
+>
+> Adam effectively gives every parameter its own adaptive learning rate:
+>
+> $$\underbrace{\frac{\alpha}{\sqrt{\hat{v}_{t,i}}+\epsilon}}_{\text{adaptive scale for parameter }i}$$
+>
+> There are two independent mechanisms at play:
+>
+> | Mechanism | What it controls |
+> | --- | --- |
+> | Adam's adaptive scaling | How aggressively individual parameters should be updated relative to one another |
+> | Learning-rate schedule | How aggressively the entire model should be updated at this stage of training |
+>
+> Adam adapts across parameters, while the learning-rate schedule controls the global rate across time. Adam's own adaptive scaling also evolves over time.
+>
 ---
 
 ## 1. Freeze the instant before an optimizer update
@@ -151,6 +246,37 @@ The remaining values are:
 
 This is the complete schedule. There is no separate optimizer algorithm hidden inside it: each update still runs ordinary AdamW with the currently selected scalar $\eta_t$.
 
+> ### 1. What does freezing an optimizer update mean?
+> 
+> Recall our AdamW equation:
+> $$ W_{t+1}=(1-\eta_t\lambda)W_t-\eta_t\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon} $$
+>
+> Let's introduce a variable \(d_t\) to simplify the equation:
+> $$ d_t=\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon} $$
+>
+> This is the adaptive direction that Adam has computed using its two moments.
+>
+> Substituting and expanding:
+>
+> $$ W_{t+1}=W_t-\eta_t\lambda W_t-\eta_t d_t$$
+>
+> Therefore, the change in weights is:
+>
+> $$ \Delta W=-\eta_t(d_t+\lambda W_t) $$
+>
+>
+> Imagine we have paused the training loop immediately before updating the weights. At this point:
+> - Forward propagation is complete.
+> - Backpropagation is complete.
+> - Gradients have been calculated.
+> - Adam's moments have been updated.
+> - Bias correction has been applied.
+> Everything is ready. The only remaining decision is how far to move the weights.
+>
+> That is what the author means by freezing the instant before an optimizer update.
+>
+> **Key takeaway: The learning rate directly controls only the magnitude of the current AdamW update, including weight decay. However, by changing the weights, it indirectly influences future gradients, moment estimates and the entire optimization trajectory.**
+
 ---
 
 ## 3. Why warm up?
@@ -180,6 +306,48 @@ warmup:          limits weight movement during early optimizer updates
 ```
 
 They solve different problems and can coexist.
+
+> ### 1. What happens during the first step?
+>
+> Initially, both moments are zero:
+> $$ m_0=0,\qquad v_0=0 $$
+>
+> After processing the first batch:
+>
+> $$ m_1=(1-\beta_1)g_1 $$
+>
+> $$ v_1=(1-\beta_2)g_1^2 $$
+>
+> Applying bias correction:
+>
+> $$ \hat m_1=\frac{(1-\beta_1)g_1}{1-\beta_1}=g_1 $$
+>
+> $$ \hat v_1=\frac{(1-\beta_2)g_1^2}{1-\beta_2}=g_1^2 $$
+>
+> Substituting these into Adam's adaptive direction (ignoring epsilon):
+> $$ d_1=\frac{g_1}{\sqrt{g_1^2}} $$
+>
+> $$ d_1=\frac{g_1}{|g_1|} $$
+>
+> For any nonzero gradient, this is either +1 or −1.
+>
+> Regardless of the gradient's magnitude, the first adaptive weight movement is approximately equal to the learning rate in magnitude.
+>
+> And this decision is based on just one batch of training data.
+>
+> ### 2. Why might this be problematic?
+> 
+> Imagine that the first few batches produce the following gradients for a particular weight:
+>
+> The first batch suggests moving in the opposite direction from what the subsequent batches suggest.
+>
+> Bias correction cannot identify this. It only corrects the mathematical bias introduced by initializing the moments to zero.
+>
+> If we start with a large learning rate, we might make a substantial movement based on an unrepresentative batch.
+>
+> Warmup allows the optimizer to accumulate some gradient history while keeping the initial weight movements small.
+>
+> **Key takeaway: Allow the optimizer to build up gradient history without letting the model make large movements based on limited early evidence. Once training becomes more established, allow larger steps.**
 
 ---
 
@@ -243,6 +411,42 @@ Matching endpoints does not mean matching trajectories. The rate assigned to eve
 
 Other families include step decay, exponential decay, inverse-square-root decay, and a stable phase between warmup and a shorter final decay. They are different ways of assigning $\eta_t$, not different meanings of the learning rate.
 
+> Cosine decay is simply another way of gradually reducing the learning rate. Instead of decreasing it by a constant amount at every step, we borrow the shape of a cosine function.
+>
+> The interesting part is how we transform the cosine function into a learning-rate schedule.
+>
+> Suppose:
+> - $p$ is the step at which warmup ends and decay begins.
+> - $T$ is the final training step.
+> - $t$ is the current optimizer step.
+> We define:
+>
+> $$ u=\frac{t-p}{T-p} $$
+>
+> This converts the progress through the decay phase into a number between 0 and 1.
+>
+> However, cosine goes from +1 to −1. We want a decay factor that goes from 1 to 0.
+>
+> So we add 1 and divide by 2:
+>
+> $$ f(u)=\frac{1+\cos(\pi u)}{2} $$
+>
+> Multiply the factor by the difference between the peak and final learning rates, and add the final learning rate.
+> $$
+\boxed{
+\eta_t=\eta_{\text{end}}+
+(\eta_{\text{peak}}-\eta_{\text{end}})
+\frac{1+\cos(\pi u)}{2}
+}
+$$
+>
+> Adding the final learning rate ensures that we don't necessarily decay all the way to zero.
+>
+> Compare this with linear decay:
+> $$ \eta_t=\eta_{\text{end}}+(\eta_{\text{peak}}-\eta_{\text{end}}(1-u) $$
+>
+> The only difference is the function used to calculate the decay factor.
+
 ---
 
 ## 6. Decide what the schedule's clock counts
@@ -289,6 +493,8 @@ This also explains why batch sizing matters to schedule design. Doubling the tok
 
 A training resume needs to know not only the current rate but also where the schedule is in its clock. Restoring weights and Adam moments while restarting warmup at update 1 creates a different training trajectory. The optimizer step count, scheduler position, and tokens consumed should agree with the intended run.
 
+> A learning-rate schedule is simply a function of some measure of training progress. Whether that measure is optimizer updates, tokens or epochs is a design choice. What matters is that the implementation increments the same quantity that the schedule was designed around.
+
 ---
 
 ## 7. Change the rate, not the optimizer's identity
@@ -332,6 +538,15 @@ Gradient clipping inspects the accumulated gradient and rescales it when a norm 
 
 That distinction becomes important when one batch is vastly larger than its neighbors.
 
+> Gradient Clipping is controlling the damage that unusually large gradients cause to adam's moments by clipping it to some threshold.
+>
+> Gradient clipping happens before Adam updates its moments. The learning rate is applied after the moments have been computed.
+>
+> This is significant because Adam remembers gradients across iterations. An unusually large gradient can influence its moment estimates for many subsequent updates, particularly the second moment, where gradients are squared.
+>
+> Simply reducing the learning rate for that iteration would not prevent the large gradient from entering Adam's memory. Clipping would limit its contribution.
+>
+> **Key takeaway: Learning-rate scheduling controls how far we move. Gradient clipping controls the gradient information we allow into the optimizer in the first place.**
 ---
 
 ## 8. Put the schedules under one controlled experiment
